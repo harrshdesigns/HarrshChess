@@ -273,6 +273,67 @@ table.stats th[scope='row'] { color: var(--text); font-size: 13px; width: 34%; }
 .where { justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .share-url { word-break: break-all; user-select: all; }
 
+/* ---------- phones: the board comes first ---------- */
+@media (max-width: 600px) and (orientation: portrait) {
+  html:has(body:not(.mini) .game-layout) { scrollbar-gutter: auto; }
+  body:not(.mini):has(.game-layout) header { position: static; padding: 4px 8px; }
+  body:not(.mini):has(.game-layout) .logo img { width: 24px; height: 24px; }
+  body:not(.mini) main:has(.game-layout) { padding: 0; overflow-x: clip; }
+  /* Edge to edge, unless a short screen has to leave room for the two player bars. */
+  body:not(.mini) .game-layout.game-layout { gap: 8px; --board: min(100vw, calc(100dvh - 156px)); }
+  body:not(.mini) .game-layout .board-column { width: 100%; gap: 4px; }
+  body:not(.mini) .game-layout .board-area { gap: 4px; }
+  body:not(.mini) .game-layout .board-box { width: var(--board); align-self: center; }
+  body:not(.mini) .game-layout .cg-wrap cg-board { border-radius: 0; }
+  body:not(.mini) .game-layout .player { height: 44px; margin: 0 6px; padding-block: 2px; }
+  body:not(.mini) .game-layout .clock { font-size: 20px; padding: 7px 10px; }
+  body:not(.mini) .game-layout :is(.pocket, .confirm-bar, .move-input) { padding-inline: 6px; justify-content: center; }
+  /* The evaluation bar shrinks to a sliver so the board keeps its size. */
+  body:not(.mini) .game-layout .board-with-bar { gap: 2px; justify-content: center; }
+  body:not(.mini) .game-layout .board-with-bar:has(.eval-bar) .board-area { flex: none; width: var(--board); }
+  body:not(.mini) .game-layout.analysis:has(.eval-bar) { --board: min(calc(100vw - 10px), calc(100dvh - 156px)); }
+  body:not(.mini) .game-layout .eval-bar { width: 8px; }
+  body:not(.mini) .game-layout .eval-bar span { display: none; }
+  body:not(.mini) .game-layout .side { padding: 0 8px 12px; gap: 8px; }
+  /* What is pressed during play sits right under the board. */
+  body:not(.mini) .game-layout .side > .controls, body:not(.mini) .game-layout.analysis .side > .card:nth-child(2) { order: -1; }
+  body:not(.mini) .game-layout.analysis .side .nav { order: -1; }
+  body:not(.mini) .game-layout .side .nav button { flex: 1 1 40%; min-height: 42px; }
+  body:not(.mini) .game-layout .side .nav button[aria-label] { flex: 1 1 0; }
+  body:not(.mini) .game-layout .side .move-flow { height: 96px; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse), (max-height: 520px) and (max-width: 960px) and (orientation: landscape) {
+  body:not(.mini):has(.game-layout) { --nav-w: 52px; }
+  html:has(body:not(.mini) .game-layout) { scrollbar-gutter: auto; }
+  body:not(.mini):has(.game-layout) header { position: fixed; inset: 0 auto 0 0; width: var(--nav-w); flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px; border-bottom: none; border-right: 1px solid var(--border); }
+  body:not(.mini):has(.game-layout) nav { flex-direction: column; overflow-y: auto; }
+  body:not(.mini):has(.game-layout) .nav-foot { margin: auto 0 0; flex-direction: column; }
+  body:not(.mini):has(.game-layout) .logo { font-size: 0; gap: 0; padding: 0; }
+  body:not(.mini):has(.game-layout) :is(nav a, .theme-toggle) { justify-content: center; width: 40px; padding: 8px 0; gap: 0; }
+  body:not(.mini):has(.game-layout) :is(nav a span, .theme-toggle span) { font-size: 0; }
+  body:not(.mini) main:has(.game-layout) { margin-left: var(--nav-w); padding: 4px; }
+  /* The board takes the full height; the players stand beside it. */
+  body:not(.mini) .game-layout.game-layout { flex-direction: row; align-items: flex-start; justify-content: center; gap: 8px; --board: min(calc(100dvh - 8px), calc(100vw - var(--nav-w) - 390px)); }
+  body:not(.mini) .game-layout.game-layout:has(.pocket) { --board: min(calc(100dvh - 104px), calc(100vw - var(--nav-w) - 390px)); }
+  body:not(.mini) .game-layout .board-column:has(.player) { display: grid; grid-template-columns: var(--board) 136px; grid-template-rows: auto 1fr auto; column-gap: 6px; width: auto; }
+  body:not(.mini) .game-layout .board-column:has(.player) > .board-area { grid-area: 1 / 1 / 4 / 2; }
+  body:not(.mini) .game-layout .board-column > .player { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; height: auto; padding: 6px; }
+  body:not(.mini) .game-layout .board-column > .player:last-child { grid-row: 3; }
+  body:not(.mini) .game-layout .board-column > .player .clock { justify-content: center; }
+  body:not(.mini) .game-layout.game-layout.analysis { --board: min(calc(100dvh - 8px), calc(100vw - var(--nav-w) - 290px)); }
+  body:not(.mini) .game-layout .board-column { width: var(--board); gap: 3px; }
+  body:not(.mini) .game-layout.analysis .board-column:has(.eval-bar) { width: calc(var(--board) + 10px); }
+  body:not(.mini) .game-layout .board-area { gap: 3px; }
+  body:not(.mini) .game-layout .board-with-bar { gap: 2px; }
+  body:not(.mini) .game-layout .eval-bar { width: 8px; }
+  body:not(.mini) .game-layout .eval-bar span { display: none; }
+  body:not(.mini) .game-layout .captured { height: 14px; }
+  body:not(.mini) .game-layout .clock { font-size: 18px; padding: 5px 8px; }
+  body:not(.mini) .game-layout .side { flex: 1; width: auto; max-width: 360px; height: calc(100dvh - 8px); overflow-y: auto; gap: 8px; }
+  body:not(.mini) .game-layout .side > .controls, body:not(.mini) .game-layout.analysis .side > .card:nth-child(2) { order: -1; }
+  body:not(.mini) .game-layout.analysis .side .nav { order: -1; }
+}
+
 /* ---------- miniplayer window ---------- */
 /* The board and nothing else. Crazyhouse keeps its pockets, and move confirmation its two buttons. */
 html:has(body.mini .game-layout) { scrollbar-gutter: auto; overflow: hidden; }
