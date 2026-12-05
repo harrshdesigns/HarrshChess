@@ -282,6 +282,10 @@ table.stats th[scope='row'] { color: var(--text); font-size: 13px; width: 34%; }
   /* Edge to edge, unless a short screen has to leave room for the two player bars. */
   body:not(.mini) .game-layout.game-layout { gap: 8px; --board: min(100vw, calc(100dvh - 156px)); }
   body:not(.mini) .game-layout .board-column { width: 100%; gap: 4px; }
+  /* The middle of the board sits in the middle of the screen (49px menu, 48px per bar above the board). */
+  body:not(.mini) .game-layout .board-column { --above: 49px; margin-top: max(0px, calc((100dvh - var(--board)) / 2 - var(--above))); }
+  body:not(.mini) .game-layout .board-column:has(.player) { --above: 97px; }
+  body:not(.mini) .game-layout .board-column:has(.pocket) { --above: 147px; }
   body:not(.mini) .game-layout .board-area { gap: 4px; }
   body:not(.mini) .game-layout .board-box { width: var(--board); align-self: center; }
   body:not(.mini) .game-layout .cg-wrap cg-board { border-radius: 0; }
@@ -313,15 +317,17 @@ table.stats th[scope='row'] { color: var(--text); font-size: 13px; width: 34%; }
   body:not(.mini):has(.game-layout) :is(nav a span, .theme-toggle span) { font-size: 0; }
   body:not(.mini) main:has(.game-layout) { margin-left: var(--nav-w); padding: 4px; }
   /* The board takes the full height; the players stand beside it. */
-  body:not(.mini) .game-layout.game-layout { flex-direction: row; align-items: flex-start; justify-content: center; gap: 8px; --board: min(calc(100dvh - 8px), calc(100vw - var(--nav-w) - 390px)); }
+  body:not(.mini) .game-layout.game-layout { flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 8px; --board: min(calc(100dvh - 8px), calc(100vw - var(--nav-w) - 390px)); }
   body:not(.mini) .game-layout.game-layout:has(.pocket) { --board: min(calc(100dvh - 104px), calc(100vw - var(--nav-w) - 390px)); }
-  body:not(.mini) .game-layout .board-column:has(.player) { display: grid; grid-template-columns: var(--board) 136px; grid-template-rows: auto 1fr auto; column-gap: 6px; width: auto; }
-  body:not(.mini) .game-layout .board-column:has(.player) > .board-area { grid-area: 1 / 1 / 4 / 2; }
-  body:not(.mini) .game-layout .board-column > .player { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; height: auto; padding: 6px; }
+  body:not(.mini) .game-layout .board-column:has(.player) { display: grid; grid-template-columns: 136px var(--board); grid-template-rows: auto 1fr auto; column-gap: 6px; width: auto; height: var(--board); }
+  body:not(.mini) .game-layout .board-column:has(.pocket) { height: calc(var(--board) + 100px); }
+  body:not(.mini) .game-layout .board-column:has(.player) > .board-area { grid-area: 1 / 2 / 4 / 3; }
+  body:not(.mini) .game-layout .board-column > .player { grid-column: 1; grid-row: 1; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; height: auto; padding: 6px; }
   body:not(.mini) .game-layout .board-column > .player:last-child { grid-row: 3; }
   body:not(.mini) .game-layout .board-column > .player .clock { justify-content: center; }
   body:not(.mini) .game-layout.game-layout.analysis { --board: min(calc(100dvh - 8px), calc(100vw - var(--nav-w) - 290px)); }
-  body:not(.mini) .game-layout .board-column { width: var(--board); gap: 3px; }
+  body:not(.mini) .game-layout .board-column { --beside: 0px; width: var(--board); gap: 3px; margin-left: max(0px, calc(50vw - var(--board) / 2 - var(--beside) - var(--nav-w) - 4px)); }
+  body:not(.mini) .game-layout .board-column:has(.player) { --beside: 142px; }
   body:not(.mini) .game-layout.analysis .board-column:has(.eval-bar) { width: calc(var(--board) + 10px); }
   body:not(.mini) .game-layout .board-area { gap: 3px; }
   body:not(.mini) .game-layout .board-with-bar { gap: 2px; }
@@ -329,7 +335,7 @@ table.stats th[scope='row'] { color: var(--text); font-size: 13px; width: 34%; }
   body:not(.mini) .game-layout .eval-bar span { display: none; }
   body:not(.mini) .game-layout .captured { height: 14px; }
   body:not(.mini) .game-layout .clock { font-size: 18px; padding: 5px 8px; }
-  body:not(.mini) .game-layout .side { flex: 1; width: auto; max-width: 360px; height: calc(100dvh - 8px); overflow-y: auto; gap: 8px; }
+  body:not(.mini) .game-layout .side { flex: 1; min-width: 0; width: auto; max-width: 360px; height: calc(100dvh - 8px); overflow-y: auto; gap: 8px; }
   body:not(.mini) .game-layout .side > .controls, body:not(.mini) .game-layout.analysis .side > .card:nth-child(2) { order: -1; }
   body:not(.mini) .game-layout.analysis .side .nav { order: -1; }
 }
