@@ -1,0 +1,45 @@
+{
+  "name": "lan-chess",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@lichess-org/chessground": "^10.5.0",
+    "chessops": "^0.15.2",
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stockfish": "^19.0.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "description": "Offline LAN chess in the browser with local Stockfish analysis",
+  "scripts": {
+    "engine": "node scripts/copy-engine.mjs",
+    "engine:full": "node scripts/copy-engine.mjs --full",
+    "data": "node scripts/fetch-data.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/copy-engine.mjs && tsc --noEmit && vite build && node scripts/build-server.mjs",
+    "start": "node dist/server.mjs",
+    "build:web": "node scripts/copy-engine.mjs && tsc --noEmit && vite build --mode web && node scripts/build-sw.mjs",
+    "preview:web": "vite preview --mode web",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:web": "playwright test -c playwright.web.config.ts",
+    "portable": "npm run build && node scripts/make-portable.mjs"
+  }
+}

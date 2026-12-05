@@ -1,0 +1,9 @@
+node_modules/
+dist/
+portable/
+/data/
+engine-full/
+test-results/
+playwright-report/
+client/public/engine/
+.vercel

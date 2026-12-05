@@ -1,0 +1,17 @@
+{
+  "name": "LAN Chess",
+  "short_name": "LAN Chess",
+  "description": "Chess with a room code: online, on your own network, or against Stockfish.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#17181b",
+  "theme_color": "#277a52",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,101 @@
+import { ThemeToggle } from './components/ThemeToggle';
+import { Icon } from './components/Icon';
+import { useEffect, useState } from 'react';
+import { useAssistLocked, useInfoPolling } from './lib/api';
+import { clearHandoff, takePosition } from './lib/handoff';
+import { MiniPlaceholder, miniWindow } from './lib/mini';
+import { BOARD_THEMES, PIECE_SETS, pieceUrl, useSettings } from './lib/settings';
+import { Analysis } from './pages/Analysis';
+import { Editor } from './pages/Editor';
+import { History } from './pages/History';
+import { Home } from './pages/Home';
+import { Local } from './pages/Local';
+import { Practice } from './pages/Practice';
+import { Stats } from './pages/Stats';
+import { Profiles } from './pages/Profiles';
+import { Puzzles } from './pages/Puzzles';
+import { Room } from './pages/Room';
+import { SettingsPage } from './pages/SettingsPage';
+
+const NAV = [
+  ['', 'Lobby', 'home'], ['local', 'Pass & play', 'users'], ['computer', 'Computer', 'cpu'], ['practice', 'Practice', 'book'],
+  ['analysis', 'Analysis', 'search'], ['puzzles', 'Puzzles', 'puzzle'], ['editor', 'Editor', 'edit'], ['history', 'History', 'history'],
+  ['stats', 'Stats', 'chart'], ['profiles', 'Players', 'award'], ['settings', 'Settings', 'settings'],
+] as const;
+
+const readHash = () => location.hash.replace(/^#\/?/, '');
+
+function pieceCss(set: (typeof PIECE_SETS)[number]) {
+  return (['white', 'black'] as const)
+    .flatMap(color => ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'].map(role => `.cg-wrap piece.${role}.${color}{background-image:url('${pieceUrl(set, color, role)}')}`))
+    .join('');
+}
+
+export function App() {
+  const s = useSettings();
+  const [path, setPath] = useState(readHash);
+  const locked = useAssistLocked();
+  useInfoPolling();
+
+  useEffect(() => {
+    const onHash = () => {
+      clearHandoff(readHash().split('/')[0]!);
+      setPath(readHash());
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = s.theme;
+    const [light, dark] = BOARD_THEMES[s.board];
+    document.documentElement.style.setProperty('--sq-light', light);
+    document.documentElement.style.setProperty('--sq-dark', dark);
+  }, [s.theme, s.board]);
+
+  const mini = path.startsWith('mini/');
+  const [page = '', arg, extra] = (mini ? path.slice('mini/'.length) : path).split('/');
+  const popped = miniWindow.use();
+  const away = !mini && popped?.route.split('/', 2).join('/') === path.split('/', 2).join('/');
+  const view = (() => {
+    if (away) return <MiniPlaceholder />;
+    switch (page) {
+      case 'room':
+      case 'online': return arg ? <Room key={`${page}-${arg}`} code={arg.toUpperCase()} watch={extra === 'watch'} online={page === 'online'} /> : <Home />;
+      case 'local': return <Local key="local" computer={false} startPosition={takePosition()} />;
+      case 'computer': return <Local key="computer" computer startPosition={takePosition()} />;
+      case 'analysis': return <Analysis />;
+      case 'puzzles': return <Puzzles />;
+      case 'editor': return <Editor />;
+      case 'practice': return <Practice />;
+      case 'stats': return <Stats />;
+      case 'history': return <History />;
+      case 'profiles': return <Profiles />;
+      case 'settings': return <SettingsPage />;
+      default: return <Home startFen={takePosition()} />;
+    }
+  })();
+
+  useEffect(() => void document.body.classList.toggle('mini', mini), [mini]);
+
+  return (
+    <>
+      <style>{pieceCss(s.pieces)}</style>
+      {!mini && (
+        <header className={s.zen ? 'zen' : ''}>
+          <a className="logo" href="#/"><img src="/pieces/cburnett/wN.svg" alt="" /> LAN Chess</a>
+          <nav>
+            {NAV.map(([id, label, icon]) => (
+              <a key={id} href={`#/${id}`} className={page === id ? 'active' : ''} title={label}><Icon name={icon} /><span>{label}</span></a>
+            ))}
+          </nav>
+          <div className="nav-foot">
+            {locked && <span className="badge locked" title="A live game: engine, hints and opening names are off">Live</span>}
+            <ThemeToggle />
+          </div>
+        </header>
+      )}
+      <main>{view}</main>
+    </>
+  );
+}
