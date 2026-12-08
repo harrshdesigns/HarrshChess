@@ -26,7 +26,7 @@ export interface ReviewState {
   cancel: () => void;
 }
 
-export function useReview(variant: VariantId, initialFen: string, ucis: string[], allowed: boolean): ReviewState {
+export function useReview(variant: VariantId, initialFen: string, ucis: string[], allowed: boolean, depth?: number): ReviewState {
   const s = useSettings();
   const [requested, setRequested] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
@@ -44,7 +44,7 @@ export function useReview(variant: VariantId, initialFen: string, ucis: string[]
     if (!engine || !requested) return;
     let cancelled = false;
     // A review needs many positions, so it uses a lighter limit than live analysis.
-    const limits = s.engineLimit === 'depth' ? { depth: Math.min(s.engineDepth, 18) } : { movetime: s.engineSeconds * 1000 };
+    const limits = depth ? { depth } : s.engineLimit === 'depth' ? { depth: Math.min(s.engineDepth, 18) } : { movetime: s.engineSeconds * 1000 };
     void (async () => {
       const book = variant === 'standard' ? await loadOpenings() : null;
       const result = await reviewGame(engine, variant, initialFen, ucis, {

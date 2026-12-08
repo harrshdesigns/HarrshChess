@@ -3,6 +3,13 @@ import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Color } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { botById, botPgnName, botSearch, chooseMove, DEFAULT_BOT } from '../../../shared/bots';
+import { botLadder, DEFAULT_RATING } from '../../../shared/ladder';
+import { PERSONALITIES, STYLES } from '../../../shared/personality';
+import { cleanName } from '../../../shared/protocol';
+import { GameReview } from '../components/GameReview';
+import { deviceGames } from '../lib/deviceGames';
+import { cards } from '../lib/profiles';
 import {
   completeMove, delayLeft, describeTimeControl, isFlagged, newClock, remainingAt, startTurn, stopClock, timed,
   type ClockState, type TimeControl,
@@ -11,6 +18,7 @@ import { engineUci, Game, legalMove, resultTag, resultText, type GameResult } fr
 import { gameToPgn } from '../../../shared/pgn';
 import { createPosition, initialFen, supportsEngine, VARIANTS } from '../../../shared/variants';
 import { Board, lastMoveSquares } from '../components/Board';
+import { BotFace, BotList, BotTalk, ColourChoice } from '../components/Bots';
 import { ConfirmButton, ExportButtons, ViewToggles } from '../components/Common';
 import { MoveList } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
@@ -34,10 +42,7 @@ interface Config {
   black: string;
   rated: boolean;
   color: Color | 'random';
-  skill: number;
-  limitElo: boolean;
-  elo: number;
-  thinkSeconds: number;
+  bot: string;
 }
 
 interface Started extends Config {
@@ -45,16 +50,16 @@ interface Started extends Config {
   human: Color | null;
 }
 
-export function Local({ computer, startPosition }: { computer: boolean; startPosition?: PositionChoice }) {
+export function Local({ computer, startPosition, opponent }: { computer: boolean; startPosition?: PositionChoice; opponent?: string }) {
   const s = useSettings();
   const locked = useAssistLocked();
   const [config, setConfig] = useState<Config>(() => {
     const saved = readLocal<Config>(`lanchess:local-form:${computer}`, {
       position: { variant: 'standard', startFen: '', chess960: '' },
       timeControl: computer ? { type: 'unlimited' } : timed(10, 5),
-      white: 'White', black: 'Black', rated: false, color: 'white', skill: 5, limitElo: false, elo: 1600, thinkSeconds: 1,
+      white: 'White', black: 'Black', rated: false, color: 'white', bot: DEFAULT_BOT,
     });
-    return { ...saved, position: startPosition ?? { ...saved.position, startFen: '' } };
+    return { ...saved, bot: opponent ?? saved.bot, position: startPosition ?? { ...saved.position, startFen: '' } };
   });
   const route = computer ? 'computer' : 'local';
   const [saved, setSaved] = useState(() => loadOngoing<Playing>(computer));
@@ -64,9 +69,10 @@ export function Local({ computer, startPosition }: { computer: boolean; startPos
   const [resume, setResume] = useState(() => (resumeNow ? saved : null));
   const [error, setError] = useState('');
   const patch = (p: Partial<Config>) => setConfig(c => ({ ...c, ...p }));
+  const card = cards.use()[cleanName(s.name)];
 
   if (computer && locked && !game) {
-    return <div className="page"><div className="card"><h2>Engine disabled</h2><p>A live game is in progress. Playing Stockfish is available again when it ends.</p></div></div>;
+    return <div className="page"><div className="card"><h2>Engine disabled</h2><p>A live game is in progress. Playing bots is available again when it ends.</p></div></div>;
   }
 
   const start = (e?: React.FormEvent) => {
@@ -99,8 +105,16 @@ export function Local({ computer, startPosition }: { computer: boolean; startPos
     setGame({ ...game, id: Date.now(), fen, human: swapped, white: game.black, black: game.white });
   }} />;
 
+  let preview;
+  try {
+    const fen = config.position.startFen.trim() || initialFen(config.position.variant, chess960Number(config.position) ?? 518);
+    preview = createPosition(config.position.variant, fen);
+  } catch {
+    preview = createPosition('standard', initialFen('standard'));
+  }
+
   return (
-    <div className="page">
+    <div className={computer ? 'page bots' : 'page'}>
       {saved && (
         <section className="card narrow" data-testid="resume">
           <h2>Unfinished game</h2>
@@ -113,48 +127,43 @@ export function Local({ computer, startPosition }: { computer: boolean; startPos
           </div>
         </section>
       )}
-      <form className="card narrow" onSubmit={start}>
-        <h2>{computer ? 'Play against Stockfish' : 'Pass and play'}</h2>
-        <PositionFields value={config.position} onChange={position => patch({ position })} only={computer ? supportsEngine : undefined} />
-        <TimeControlPicker value={config.timeControl} onChange={timeControl => patch({ timeControl })} />
-        {computer ? (
-          <>
-            <NameInput value={s.name} onChange={v => setSetting('name', v)} />
-            <label>
-              I play
-              <select value={config.color} onChange={e => patch({ color: e.target.value as Config['color'] })}>
-                <option value="white">White</option>
-                <option value="black">Black</option>
-                <option value="random">Random</option>
-              </select>
-            </label>
-            <label>
-              Skill level: {config.skill}
-              <input type="range" min={0} max={20} value={config.skill} disabled={config.limitElo} onChange={e => patch({ skill: Number(e.target.value) })} />
-            </label>
-            <label className="check"><input type="checkbox" checked={config.limitElo} onChange={e => patch({ limitElo: e.target.checked })} /> Limit by Elo instead</label>
-            {config.limitElo && (
-              <label>
-                Engine Elo: {config.elo}
-                <input type="range" min={1320} max={3190} step={10} value={config.elo} onChange={e => patch({ elo: Number(e.target.value) })} />
-              </label>
-            )}
-            <label>
-              Engine thinking time (seconds)
-              <input type="number" min={0.1} max={60} step={0.1} value={config.thinkSeconds} onChange={e => patch({ thinkSeconds: Math.max(0.1, Math.min(60, Number(e.target.value) || 1)) })} />
-            </label>
-          </>
-        ) : (
-          <>
-            <NameInput label="White" value={config.white} onChange={white => patch({ white })} />
-            <NameInput label="Black" value={config.black} onChange={black => patch({ black })} />
-            <label className="check"><input type="checkbox" checked={config.rated} onChange={e => patch({ rated: e.target.checked })} /> Rated (updates local Elo)</label>
-            <label className="check"><input type="checkbox" checked={s.autoFlip} onChange={e => setSetting('autoFlip', e.target.checked)} /> Flip the board after every move</label>
-          </>
-        )}
-        {error && <p className="warn" role="alert">{error}</p>}
-        <button className="primary">Start game</button>
-      </form>
+      {computer ? (
+        <div className="bot-setup">
+          <div className="bot-preview">
+            <Board pos={preview} variant={config.position.variant} orientation={config.color === 'black' ? 'black' : 'white'} />
+          </div>
+          <form className="card bot-panel" onSubmit={start}>
+            <div className="row spread">
+              <h2>Play Bots</h2>
+              <a className="muted" href="#/profiles">Your rating <b>{ladderFor(s.name, card?.start).rating}</b></a>
+            </div>
+            <BotTalk bot={botById(config.bot)} text={botById(config.bot).hello} />
+            <p className="muted persona">{describe(config.bot)}</p>
+            <BotList value={botById(config.bot).id} onChange={bot => patch({ bot })} beaten={ladderFor(s.name, card?.start).beaten} />
+            <ColourChoice value={config.color} onChange={color => patch({ color })} />
+            <details className="loader">
+              <summary>Name, clock, variant and position</summary>
+              <NameInput value={s.name} onChange={v => setSetting('name', v)} />
+              <PositionFields value={config.position} onChange={position => patch({ position })} only={supportsEngine} />
+              <TimeControlPicker value={config.timeControl} onChange={timeControl => patch({ timeControl })} />
+            </details>
+            {error && <p className="warn" role="alert">{error}</p>}
+            <button className="primary big">Start game</button>
+          </form>
+        </div>
+      ) : (
+        <form className="card narrow" onSubmit={start}>
+          <h2>Pass and play</h2>
+          <PositionFields value={config.position} onChange={position => patch({ position })} />
+          <TimeControlPicker value={config.timeControl} onChange={timeControl => patch({ timeControl })} />
+          <NameInput label="White" value={config.white} onChange={white => patch({ white })} />
+          <NameInput label="Black" value={config.black} onChange={black => patch({ black })} />
+          <label className="check"><input type="checkbox" checked={config.rated} onChange={e => patch({ rated: e.target.checked })} /> Rated (updates local Elo)</label>
+          <label className="check"><input type="checkbox" checked={s.autoFlip} onChange={e => setSetting('autoFlip', e.target.checked)} /> Flip the board after every move</label>
+          {error && <p className="warn" role="alert">{error}</p>}
+          <button className="primary big">Start game</button>
+        </form>
+      )}
     </div>
   );
 }
@@ -178,15 +187,23 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
   const [error, setError] = useState('');
   const bump = () => setVersion(v => v + 1);
 
-  const white = human ? (human === 'white' ? s.name || 'Player' : engineName(setup)) : setup.white || 'White';
-  const black = human ? (human === 'black' ? s.name || 'Player' : engineName(setup)) : setup.black || 'Black';
-  const names = { white, black };
+  const bot = botById(setup.bot);
+  const player = (c: Color) => (!human ? setup[c] || (c === 'white' ? 'White' : 'Black') : c === human ? s.name || 'Player' : botPgnName(bot));
+  const names = { white: player('white'), black: player('black') };
+  const event = human ? 'Game against a bot' : 'Pass and play';
+  const [said, setSaid] = useState(bot.hello);
+  const card = cards.use()[cleanName(s.name)];
+  /** Set when a finished game counted towards the rating. */
+  const [change, setChange] = useState<number | null>(null);
+  const myRating = human ? ladderFor(s.name, card?.start).rating : 0;
+  /** Games from the normal start, without hints or takebacks, count towards the rating. */
+  const counts = !!human && !setup.assisted && supportsEngine(variant) && !setup.position.startFen.trim();
   const total = game.moves.length;
   const ply = viewPly === null ? total : Math.min(viewPly, total);
   const live = ply === total;
   const shown = useMemo(() => (live ? game : Game.replay(variant, setup.fen, game.moves.slice(0, ply))), [ply, version]);
 
-  const pgn = () => gameToPgn(variant, setup.fen, game.moves, { ...names, result, timeControl: tc, event: human ? 'Game against Stockfish' : 'Pass and play' });
+  const pgn = () => gameToPgn(variant, setup.fen, game.moves, { ...names, result, timeControl: tc, event });
 
   const over = useRef(false);
   /** `moving`: the game is going to or from the miniplayer, so keep it even before the first move. */
@@ -195,6 +212,10 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     if (!game.moves.length && !moving) return clearOngoing(!!human);
     saveOngoing<Playing>(!!human, { setup, moves: game.moves.map(m => ({ uci: m.uci, clock: m.clock })), clock, history: history.current });
   };
+  // The setup form can be taller than a phone screen; the board must not start scrolled away.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const keepRef = useRef(keep);
   keepRef.current = keep;
   useEffect(() => keepRef.current(), [version]);
@@ -216,9 +237,12 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     setThinking(false);
     engine?.stop();
     playSound('end');
+    if (human) setSaid(!r.winner ? 'A draw. We are evenly matched today.' : r.winner === human ? 'Well played! You got me.' : 'Good game. Rematch?');
     if (game.moves.length && r.reason !== 'aborted') {
-      const text = gameToPgn(variant, setup.fen, game.moves, { ...names, result: r, timeControl: tc, event: human ? 'Game against Stockfish' : 'Pass and play' });
-      api.keepGame(text, human ? 'computer' : 'local', !human && setup.rated).catch(e => setError(`Could not save: ${e.message}`));
+      const text = gameToPgn(variant, setup.fen, game.moves, { ...names, result: r, timeControl: tc, event });
+      api.keepGame(text, human ? 'computer' : 'local', human ? counts : setup.rated).catch(e => setError(`Could not save: ${e.message}`));
+      // The device's copy is written straight away, so the new rating can be read now.
+      if (counts) setChange(ladderFor(s.name, card?.start).history.at(-1)?.delta ?? null);
     }
     bump();
   };
@@ -240,6 +264,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     setViewPly(null);
     setHint([]);
     soundForSan(record.san);
+    if (human) setSaid(remark(record.san, mover !== human) ?? said);
     const auto = game.autoResult();
     if (auto) return finish(auto);
     if (clock && game.moves.length >= 2) startTurn(clock, game.turn, now);
@@ -268,20 +293,21 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
       replay.play(m.uci);
       return uci;
     });
-    let movetime = setup.thinkSeconds * 1000;
-    if (clock) movetime = Math.max(50, Math.min(movetime, remainingAt(clock, tc, game.turn, Date.now()) / 25));
+    const search = botSearch(bot);
+    // On a clock the bot never spends more than a 25th of what it has left.
+    const budget = clock ? Math.max(50, remainingAt(clock, tc, game.turn, Date.now()) / 25) : Infinity;
+    if (search.movetime) search.movetime = Math.round(Math.min(search.movetime, budget));
+    const pause = Math.min(budget, 300 + Math.random() * 600);
     const started = Date.now();
     engine
-      .analyse({
-        fen: setup.fen, moves, chess960, movetime: Math.round(movetime),
-        options: { 'Skill Level': setup.limitElo ? 20 : setup.skill, UCI_LimitStrength: setup.limitElo, UCI_Elo: setup.elo },
-      })
+      .analyse({ fen: setup.fen, moves, chess960, ...search })
       .then(async found => {
         // A short pause so instant replies are still visible.
-        await new Promise(r => setTimeout(r, Math.max(0, 250 - (Date.now() - started))));
+        await new Promise(r => setTimeout(r, Math.max(0, pause - (Date.now() - started))));
         if (cancelled || !found?.bestmove) return;
         setThinking(false);
-        playRef.current(found.bestmove);
+        const book = variant === 'standard' && setup.fen === initialFen('standard') ? game.moves.map(m => m.san) : null;
+        playRef.current(chooseMove(bot, game.pos, found.lines, found.bestmove, book));
       })
       .catch(e => !cancelled && setError(e.message));
     return () => {
@@ -291,8 +317,15 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     };
   }, [engine, version, !!result]);
 
+  const assisted = () => {
+    if (!human || setup.assisted) return;
+    setup.assisted = true;
+    keep();
+  };
+
   const askHint = async () => {
     if (!engine) return;
+    assisted();
     const found = await engine
       .analyse({ fen: game.fen, depth: 14, chess960: variant === 'chess960', options: { 'Skill Level': 20, UCI_LimitStrength: false } })
       .catch(() => null);
@@ -306,6 +339,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     const count = human ? (game.turn === human ? 2 : 1) : 1;
     if (game.moves.length < count) return;
     engine?.stop();
+    assisted();
     game.undo(count);
     if (clock) {
       stopClock(clock, tc, Date.now());
@@ -339,8 +373,19 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     return { ms: remainingAt(clock, tc, c, now), running, delay: running ? delayLeft(clock, tc, now) : 0, hold: null, at: performance.now() };
   };
   const mayMove = !result && live && (!human || game.turn === human);
-  const bar = (c: Color) => <PlayerBar color={c} name={names[c]} pos={shown.pos} initialFen={setup.fen} clock={clockFor(c)} warn={!human || c === human} />;
+  const bar = (c: Color) => {
+    const isBot = !!human && c !== human;
+    return (
+      <PlayerBar
+        color={c} name={isBot ? bot.name : names[c]} pos={shown.pos} initialFen={setup.fen} clock={clockFor(c)} warn={!human || c === human}
+        avatar={isBot ? <BotFace bot={bot} /> : undefined}
+        title={isBot ? null : undefined}
+        extra={human ? <span className="rating">({isBot ? bot.elo : myRating})</span> : undefined}
+      />
+    );
+  };
   const claim = !result && game.claimable();
+  const reviewable = !!result && result.reason !== 'aborted' && total >= 2 && supportsEngine(variant) && !locked;
 
   return (
     <div className={`game-layout${s.zen ? ' zen' : ''}`}>
@@ -354,7 +399,12 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
           premoveFor={human && !result && live ? human : null}
           lastMove={game.moves[ply - 1]?.uci}
           shapes={live ? hint : []}
-          banner={result && <ResultBanner result={result} me={human} names={names} />}
+          banner={result && (
+            <ResultBanner result={result} me={human} names={names}>
+              {change !== null && <p className="rating-change">Rating {myRating} <b className={change < 0 ? 'down' : 'up'}>{change >= 0 ? '+' : ''}{change}</b></p>}
+              {reviewable && <button className="primary" onClick={() => openAnalysis({ pgn: pgn(), review: true })}>Game Review</button>}
+            </ResultBanner>
+          )}
           confirmable
           syncKey={version}
           onMove={play}
@@ -363,11 +413,13 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
       </div>
       <aside className="side">
         <section className="card">
-          <strong>{VARIANTS[variant].name} · {human ? engineName(setup) : 'Pass and play'}</strong>
+          <strong>{VARIANTS[variant].name} · {human ? 'Playing a bot' : 'Pass and play'}</strong>
+          {human && <BotTalk bot={bot} text={said} />}
           {result && <p className="result" data-testid="result">{resultText(result)} ({resultTag(result)})</p>}
-          {thinking && <p className="muted">Stockfish is thinking…</p>}
+          {thinking && <p className="muted">{bot.name} is thinking…</p>}
           {human && locked && <p className="warn">Paused: the engine is disabled while a live game is running.</p>}
           {opening && <p className="opening">{opening}</p>}
+          {human && !result && <p className="muted">{counts ? 'Rated: this game counts towards your rating.' : 'Not rated.'}</p>}
           {error && <p className="warn">{error}</p>}
           <div className="row wrap">
             {!result && (
@@ -394,6 +446,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
             <ConfirmButton onConfirm={() => { over.current = true; onNew(); }}>New game</ConfirmButton>
           </div>
         </section>
+        {reviewable && !inMiniWindow() && <GameReview variant={variant} initialFen={setup.fen} ucis={game.moves.map(m => m.uci)} names={names} pgn={pgn} />}
         <section className="card">
           <MoveList sans={game.moves.map(m => m.san)} initialFen={setup.fen} ply={ply} onSelect={select} />
           <ViewToggles onFlip={() => setFlipped(f => !f)} />
@@ -405,6 +458,23 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
   );
 }
 
-type Playing = Started & { id: number };
+type Playing = Started & { id: number; assisted?: boolean };
 
-const engineName = (c: Config) => (c.limitElo ? `Stockfish (Elo ${c.elo})` : `Stockfish (level ${c.skill})`);
+const ladderFor = (name: string, start?: number) => botLadder(deviceGames(), cleanName(name) || 'Player', start ?? DEFAULT_RATING);
+
+function describe(id: string): string {
+  const personality = PERSONALITIES[botById(id).id];
+  if (!personality) return 'Plays the engine’s best move, every time.';
+  const style = STYLES[personality.style];
+  return `${style.label}: ${style.about}. Likes ${personality.likes}.`;
+}
+
+/** Something for the bot to say after a notable move, or null to keep quiet. */
+function remark(san: string, byBot: boolean): string | null {
+  if (san.includes('#')) return null;
+  if (san.includes('+')) return byBot ? 'Check!' : 'Oh! My king.';
+  if (san.includes('=')) return byBot ? 'A brand new piece for me.' : 'A promotion. That hurts.';
+  if (san.includes('x')) return byBot ? 'I will take that, thank you.' : 'Hey, I was using that!';
+  if (san.startsWith('O-O')) return byBot ? 'My king is tucked in.' : 'Castled to safety, I see.';
+  return null;
+}

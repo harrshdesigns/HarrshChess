@@ -102,10 +102,10 @@ switched off works too, as long as the phone lets its clients talk to each other
 - Premoves, arrows and circles (right-click; Shift or Alt for other colours), keyboard move input, move confirmation, blindfold and zen modes, 5 piece sets, 6 boards, dark and light
 - **Opening practice**: drill any opening in the bundled book against Stockfish, with a warning when you leave the line
 - **Personal stats**: win rate by colour, variant and opening, from the games saved on each device
-- **Resume**: unfinished LAN games are listed in the lobby for 30 days; pass-and-play and Stockfish games survive a refresh
+- **Resume**: unfinished LAN games are listed in the lobby for 30 days; pass-and-play and bot games survive a refresh
 - **Light and dark mode**: switch at the bottom of the side bar; each browser remembers its choice
 - **Miniplayer**: a small separate window with only the board, for games, analysis, puzzles and opening drills (allow popups if the browser asks; it does not stay on top). Close it to get everything back. Arrow keys step through moves; a wrong puzzle or drill move is taken back, and a solved puzzle moves on to the next. Clocks, chat, resign and draw offers are in the full window.
-- Pass and play, play against Stockfish (skill 0–20 or Elo), analysis board with variations, full game review, puzzles, position editor
+- Pass and play, play 16 bots rated from 250 to 3200 (approximate), each with its own openings and style, with a rating, graph and crowns for you; profiles with titles; a review with accuracy after each game, analysis board with variations, full game review, puzzles, position editor
 - PGN and FEN import/export, board image, game history, player profiles with Elo and head-to-head
 
 Keys: ← → step through moves, ↑ ↓ jump to start or end, `f` flips the board.

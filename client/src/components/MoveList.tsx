@@ -34,7 +34,7 @@ export function MoveList({ sans, initialFen, ply, onSelect }: {
           return (
             <span key={i} className="move-item">
               {(color === 'white' || i === 0) && <em>{number}{color === 'white' ? '.' : '…'}</em>}
-              <button className={`move${ply === i + 1 ? ' current' : ''}`} onClick={() => onSelect(i + 1)}>{san}</button>
+              <button className={`move ${color}${ply === i + 1 ? ' current' : ''}`} onClick={() => onSelect(i + 1)}>{san}</button>
             </span>
           );
         })}

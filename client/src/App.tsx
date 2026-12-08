@@ -1,4 +1,6 @@
 import { ThemeToggle } from './components/ThemeToggle';
+import { ProfileFace, TitleTag } from './components/Profile';
+import { cards } from './lib/profiles';
 import { Icon } from './components/Icon';
 import { useEffect, useState } from 'react';
 import { useAssistLocked, useInfoPolling } from './lib/api';
@@ -18,9 +20,9 @@ import { Room } from './pages/Room';
 import { SettingsPage } from './pages/SettingsPage';
 
 const NAV = [
-  ['', 'Lobby', 'home'], ['local', 'Pass & play', 'users'], ['computer', 'Computer', 'cpu'], ['practice', 'Practice', 'book'],
-  ['analysis', 'Analysis', 'search'], ['puzzles', 'Puzzles', 'puzzle'], ['editor', 'Editor', 'edit'], ['history', 'History', 'history'],
-  ['stats', 'Stats', 'chart'], ['profiles', 'Players', 'award'], ['settings', 'Settings', 'settings'],
+  ['', 'Play', 'home'], ['computer', 'Bots', 'cpu'], ['puzzles', 'Puzzles', 'puzzle'], ['practice', 'Learn', 'book'],
+  ['analysis', 'Analysis', 'search'], ['local', 'Pass & play', 'users'], ['editor', 'Editor', 'edit'], ['history', 'History', 'history'],
+  ['stats', 'Stats', 'chart'], ['profiles', 'Profile', 'award'], ['settings', 'Settings', 'settings'],
 ] as const;
 
 const readHash = () => location.hash.replace(/^#\/?/, '');
@@ -56,6 +58,7 @@ export function App() {
   const mini = path.startsWith('mini/');
   const [page = '', arg, extra] = (mini ? path.slice('mini/'.length) : path).split('/');
   const popped = miniWindow.use();
+  const card = cards.use()[s.name];
   const away = !mini && popped?.route.split('/', 2).join('/') === path.split('/', 2).join('/');
   const view = (() => {
     if (away) return <MiniPlaceholder />;
@@ -63,7 +66,7 @@ export function App() {
       case 'room':
       case 'online': return arg ? <Room key={`${page}-${arg}`} code={arg.toUpperCase()} watch={extra === 'watch'} online={page === 'online'} /> : <Home />;
       case 'local': return <Local key="local" computer={false} startPosition={takePosition()} />;
-      case 'computer': return <Local key="computer" computer startPosition={takePosition()} />;
+      case 'computer': return <Local key={`computer-${arg ?? ''}`} computer opponent={arg} startPosition={takePosition()} />;
       case 'analysis': return <Analysis />;
       case 'puzzles': return <Puzzles />;
       case 'editor': return <Editor />;
@@ -91,6 +94,11 @@ export function App() {
           </nav>
           <div className="nav-foot">
             {locked && <span className="badge locked" title="A live game: engine, hints and opening names are off">Live</span>}
+            <a className="me" href="#/profiles" title="Your profile">
+              <ProfileFace name={s.name || 'Guest'} size={28} />
+              <TitleTag title={card?.title} />
+              <span>{s.name || 'Guest'}</span>
+            </a>
             <ThemeToggle />
           </div>
         </header>

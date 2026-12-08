@@ -83,6 +83,7 @@ export class Manager {
       this.rooms.set(room.data.code, room);
       const color = message.options.color === 'random' ? (randomInt(2) ? 'white' : 'black') : message.options.color;
       conn.name = message.name;
+      conn.title = message.title;
       this.enter(conn, room, newToken(), false, color);
       return;
     }
@@ -95,6 +96,7 @@ export class Manager {
       }
       this.disconnect(conn);
       conn.name = message.name;
+      conn.title = message.title;
       this.enter(conn, room, message.token, message.spectate === true);
       return;
     }

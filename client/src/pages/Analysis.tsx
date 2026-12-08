@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fenOf, Game } from '../../../shared/game';
 import { addMove, importPgn, mainline, makeHeaders, readComments, treeToPgn, type MoveData, type ParsedGame, type Tree, type TreeNode } from '../../../shared/pgn';
 import { createPosition, initialFen, supportsEngine, VARIANTS, type VariantId } from '../../../shared/variants';
-import { Board } from '../components/Board';
+import { Board, lastMoveSquares } from '../components/Board';
 import { ConfirmButton, ExportButtons, ViewToggles } from '../components/Common';
 import { arrow, EvalBar, useLiveAnalysis } from '../components/EnginePanel';
 import { RetryMistakes, ReviewPanel, useReview } from '../components/ReviewPanel';
@@ -17,6 +17,8 @@ import { clearHandoff, takeAnalysisRequest } from '../lib/handoff';
 import { MiniButton, useHandover, useResumed } from '../lib/mini';
 import { useOpening } from '../lib/openings';
 import { useSettings } from '../lib/settings';
+import { CLASS_INFO, type MoveClass } from '../../../shared/analysisConfig';
+import { REVIEW_DEPTH } from '../components/GameReview';
 import { soundForSan } from '../lib/sounds';
 import { useKeys } from '../lib/ui';
 
@@ -29,6 +31,8 @@ interface Document {
   tree: Tree;
   /** Where the other window was, when the miniplayer hands the board over. */
   view?: View;
+  /** Opened from "Game Review": review it without being asked. */
+  autoReview?: boolean;
 }
 
 interface View {
@@ -78,7 +82,7 @@ export function Analysis() {
   const [others, setOthers] = useState<ParsedGame[]>([]);
   const [doc, setDoc] = useState<Document>(() => {
     try {
-      if (request?.pgn) return fromParsed(importPgn(request.pgn)[0]!);
+      if (request?.pgn) return { ...fromParsed(importPgn(request.pgn)[0]!), autoReview: request.review };
       if (request?.fen) return blank(request.variant ?? 'standard', request.fen);
       if (!request && resumed) return restore(resumed);
     } catch {
@@ -143,7 +147,13 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
   const onMain = path.every((n, i) => n.data === main[i]);
 
   const engineAllowed = supportsEngine(doc.variant) && !locked;
-  const review = useReview(doc.variant, doc.initialFen, main.map(m => m.uci), engineAllowed);
+  const review = useReview(doc.variant, doc.initialFen, main.map(m => m.uci), engineAllowed, doc.autoReview ? REVIEW_DEPTH : undefined);
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!doc.autoReview || !engineAllowed || autoStarted.current) return;
+    autoStarted.current = true;
+    review.start();
+  }, [engineAllowed]);
 
   const play = (input: string) => {
     const child = addMove(node, game.pos, input);
@@ -219,6 +229,7 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
     // Show what would have been better than the move on the board.
     shapes.push(arrow(reviewed.best, 'green')!);
   }
+  if (reviewed) shapes.push(badge(reviewed.uci, reviewed.kind));
   const score = live.score ?? (onMain ? review.review?.scores[path.length] ?? null : null);
 
   if (retry && review.review) return <RetryMistakes review={review.review} variant={doc.variant} color={retry} onDone={() => setRetry(null)} />;
@@ -252,7 +263,12 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
           {locked && <p className="warn">Engine and opening names are disabled while a live game is running.</p>}
           {!supportsEngine(doc.variant) && <p className="muted">Engine analysis is available for Standard and Chess960 only.</p>}
           {opening && <p className="opening">{opening}</p>}
-          {reviewed && <p>Last move: <b>{reviewed.san}</b> · {reviewed.kind}</p>}
+          {reviewed && (
+            <p>
+              <span className="kind" style={{ background: CLASS_INFO[reviewed.kind].color }}>{CLASS_INFO[reviewed.kind].glyph}</span>
+              <b>{reviewed.san}</b> · {CLASS_INFO[reviewed.kind].label}
+            </p>
+          )}
           {live.panel}
         </section>
         <section className="card">
@@ -298,6 +314,17 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
       </aside>
     </div>
   );
+}
+
+/** The verdict on a move, pinned to the corner of the square it went to. */
+function badge(uci: string, kind: MoveClass): DrawShape {
+  const { color, glyph } = CLASS_INFO[kind];
+  return {
+    orig: lastMoveSquares(uci)!.at(-1)!,
+    customSvg: {
+      html: `<circle cx="78" cy="22" r="21" fill="${color}" stroke="#fff" stroke-width="3"/><text x="78" y="31" font-size="26" font-weight="800" text-anchor="middle" fill="#fff">${glyph}</text>`,
+    },
+  };
 }
 
 function Loader({ error, games, variant, onPick, onLoadPgn, onLoadFen }: {

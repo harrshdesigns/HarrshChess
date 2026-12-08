@@ -13,8 +13,8 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `test-results
 
 test('play against Stockfish with hint and takeback', async ({ browser }) => {
   const page = await open(browser, 'computer', { name: 'Human' });
-  await page.getByLabel('I play').selectOption('white');
-  await page.getByLabel('Engine thinking time').fill('0.3');
+  await page.getByRole('button', { name: 'Pip, rated 250' }).click();
+  await page.getByRole('button', { name: 'White', exact: true }).click();
   await page.getByRole('button', { name: 'Start game' }).click();
   await type(page, 'e4');
   await expectMoves(page, 2);
@@ -33,11 +33,11 @@ test('play against Stockfish with hint and takeback', async ({ browser }) => {
 
 test('Elo-limited engine plays Chess960 as White', async ({ browser }) => {
   const page = await open(browser, 'computer');
+  await page.getByRole('button', { name: 'Kofi, rated 1600' }).click();
+  await page.getByRole('button', { name: 'Black', exact: true }).click();
+  await page.getByText('Name, clock, variant and position').click();
   await page.getByLabel('Variant').selectOption('chess960');
   await page.getByLabel('Position number').fill('0');
-  await page.getByLabel('I play').selectOption('black');
-  await page.getByLabel('Limit by Elo').check();
-  await page.getByLabel('Engine thinking time').fill('0.2');
   await page.getByRole('button', { name: 'Start game' }).click();
   await expectMoves(page, 1);
 });

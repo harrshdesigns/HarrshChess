@@ -3,6 +3,8 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import type { TimeControl } from '../../../shared/clock';
 import { timed } from '../../../shared/clock';
+import { createPosition, initialFen } from '../../../shared/variants';
+import { Board } from '../components/Board';
 import { CODE_LENGTH, normalizeCode, type RoomOptions } from '../../../shared/protocol';
 import { CopyButton } from '../components/Common';
 import { OpenGames } from '../components/OpenGames';
@@ -59,6 +61,8 @@ interface Saved {
   graceSec: number;
 }
 
+const startPosition = createPosition('standard', initialFen('standard'));
+
 export function Home({ startFen }: { startFen?: PositionChoice }) {
   const info = serverInfo.use();
   const s = useSettings();
@@ -109,17 +113,27 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
   return (
     <div className="page home">
       <div className="hero">
-        <h1>{STANDALONE ? 'Chess with a room code' : 'Chess on your own network'}</h1>
-        <p>{STANDALONE ? 'Play a friend online, device to device. The rest works offline.' : 'Two PCs, one room code. Play over your network or the internet.'}</p>
-        {!STANDALONE && (
-          <div className="row where" role="group" aria-label="Where to play">
-            <button aria-pressed={!online} className={online ? '' : 'active'} onClick={() => choose(false)}>On this network</button>
-            <button aria-pressed={online} className={online ? 'active' : ''} onClick={() => choose(true)}>Over the internet</button>
-          </div>
-        )}
+        <div className="hero-board" aria-hidden="true">
+          <Board pos={startPosition} variant="standard" orientation="white" />
+        </div>
+        <div className="hero-actions">
+          <h1>Play Chess</h1>
+          <p>{STANDALONE ? 'Play a friend online, device to device. The rest works offline.' : 'Two PCs, one room code. Play over your network or the internet.'}</p>
+          <button className="play-choice" onClick={() => document.getElementById('friend')?.scrollIntoView({ behavior: 'smooth' })}>
+            <Icon name="users" size={30} /><span><b>Play a Friend</b><small>With a room code</small></span>
+          </button>
+          <a className="play-choice" href="#/computer"><Icon name="cpu" size={30} /><span><b>Play Bots</b><small>16 opponents, 250 to 3200</small></span></a>
+          <a className="play-choice" href="#/puzzles"><Icon name="puzzle" size={30} /><span><b>Solve Puzzles</b><small>Offline, by rating and theme</small></span></a>
+        </div>
       </div>
       <OpenGames />
-      <section className="card">
+      {!STANDALONE && (
+        <div className="row where" role="group" aria-label="Where to play">
+          <button aria-pressed={!online} className={online ? '' : 'active'} onClick={() => choose(false)}>On this network</button>
+          <button aria-pressed={online} className={online ? 'active' : ''} onClick={() => choose(true)}>Over the internet</button>
+        </div>
+      )}
+      <section className="card" id="friend">
         <h2>Join a game</h2>
         <NameInput value={s.name} onChange={v => setSetting('name', v)} />
         <label>
@@ -180,7 +194,7 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
       <section className="card tiles">
         <h2>Play on this device</h2>
         <a className="tile" href="#/local"><Icon name="users" size={22} /><b>Pass and play</b><span>Two players, one screen</span></a>
-        <a className="tile" href="#/computer"><Icon name="cpu" size={22} /><b>Play Stockfish</b><span>Skill 0–20 or Elo limit</span></a>
+        <a className="tile" href="#/computer"><Icon name="cpu" size={22} /><b>Play Bots</b><span>Rated 250 to 3200</span></a>
         <a className="tile" href="#/practice"><Icon name="book" size={22} /><b>Opening practice</b><span>Drill a line against Stockfish</span></a>
         <a className="tile" href="#/analysis"><Icon name="search" size={22} /><b>Analysis board</b><span>Free play, engine and review</span></a>
         <a className="tile" href="#/puzzles"><Icon name="puzzle" size={22} /><b>Puzzles</b><span>Offline, by rating and theme</span></a>

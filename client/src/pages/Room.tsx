@@ -6,16 +6,17 @@ import { describeTimeControl } from '../../../shared/clock';
 import { Game, resultText } from '../../../shared/game';
 import { gameToPgn } from '../../../shared/pgn';
 import { MAX_CHAT, type ChatLine, type GameAction, type RoomState } from '../../../shared/protocol';
-import { VARIANTS } from '../../../shared/variants';
+import { supportsEngine, VARIANTS } from '../../../shared/variants';
 import { Board } from '../components/Board';
 import { ConfirmButton, CopyButton, ExportButtons, ViewToggles } from '../components/Common';
 import { MoveList } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
 import { ResultBanner } from '../components/ResultBanner';
-import { liveRoom, refreshInfo } from '../lib/api';
+import { GameReview } from '../components/GameReview';
+import { liveRoom, refreshInfo, useAssistLocked } from '../lib/api';
 import { saveDeviceGames } from '../lib/deviceGames';
 import { openAnalysis } from '../lib/handoff';
-import { MiniButton } from '../lib/mini';
+import { inMiniWindow, MiniButton } from '../lib/mini';
 import { useOpening } from '../lib/openings';
 import { useRoom, type RoomConnection } from '../lib/room';
 import { STANDALONE } from '../lib/standalone';
@@ -119,6 +120,7 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
       <PlayerBar
         color={color}
         name={names(color)}
+        title={state.players[color]?.title ?? null}
         pos={shown.pos}
         initialFen={state.initialFen}
         clock={clockFor(color)}
@@ -140,6 +142,9 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
     );
   };
 
+  const locked = useAssistLocked();
+  const reviewable = state.status === 'over' && !state.fairPlay && !locked && state.result?.reason !== 'aborted' && total >= 2 && supportsEngine(state.options.variant);
+
   const act = (action: GameAction) => send({ t: 'action', action });
   const theirDraw = me && state.offers.draw === opposite(me);
   const theirTakeback = me && state.offers.takeback === opposite(me);
@@ -155,7 +160,11 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
           movable={me && playing && live && room.online ? me : null}
           premoveFor={me && playing && live ? me : null}
           lastMove={lastMove}
-          banner={state.result && <ResultBanner key={state.gameNumber} result={state.result} me={me} names={{ white: names('white'), black: names('black') }} />}
+          banner={state.result && (
+            <ResultBanner key={state.gameNumber} result={state.result} me={me} names={{ white: names('white'), black: names('black') }}>
+              {reviewable && <button className="primary" onClick={() => openAnalysis({ pgn: pgn(), review: true })}>Game Review</button>}
+            </ResultBanner>
+          )}
           confirmable
           syncKey={`${room.receivedAt}:${room.rejected}`}
           onMove={uci => send({ t: 'move', uci, ply: total })}
@@ -235,6 +244,17 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
               </div>
             )}
           </section>
+        )}
+
+        {reviewable && !inMiniWindow() && (
+          <GameReview
+            key={state.gameNumber}
+            variant={state.options.variant}
+            initialFen={state.initialFen}
+            ucis={state.moves.map(m => m.uci)}
+            names={{ white: names('white'), black: names('black') }}
+            pgn={pgn}
+          />
         )}
 
         <section className="card">

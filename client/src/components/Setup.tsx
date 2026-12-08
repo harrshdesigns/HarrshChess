@@ -24,6 +24,27 @@ export function TimeControlPicker({ value, onChange }: { value: TimeControl; onC
     value.type === 'timed' && onChange({ ...value, stages: stages.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   return (
     <>
+      <div className="time-tiles">
+        {(['Bullet', 'Blitz', 'Rapid'] as const).map(category => (
+          <div key={category}>
+            <span>{category}</span>
+            {PRESETS.map((p, i) => p.category === category && p.tc.type === 'timed' && (
+              <button
+                key={p.label}
+                type="button"
+                className={!custom && preset === i ? 'active' : ''}
+                aria-pressed={!custom && preset === i}
+                onClick={() => {
+                  setCustom(false);
+                  onChange(p.tc);
+                }}
+              >
+                {p.label.endsWith('+0') ? `${p.label.slice(0, -2)} min` : p.label.replace('+', ' | ')}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
       <label>
         Time control
         <select

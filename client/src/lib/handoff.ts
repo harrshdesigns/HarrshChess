@@ -8,6 +8,8 @@ export interface AnalysisRequest {
   gameId?: string;
   variant?: VariantId;
   fen?: string;
+  /** Start the full game review straight away. */
+  review?: boolean;
 }
 
 let analysis: AnalysisRequest | null = null;

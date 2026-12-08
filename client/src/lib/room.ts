@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientMessage, Presence, Role, RoomOptions, RoomState, ServerMessage } from '../../../shared/protocol';
+import { cardOf } from './profiles';
 import { onlineTokenKey, openChannel, type Channel } from './online';
 import { readLocal, writeLocal } from './store';
 
@@ -28,7 +29,7 @@ export function createRoom(name: string, options: RoomOptions): Promise<string> 
       if (typeof result === 'string') resolve(result);
       else reject(result);
     };
-    socket.onopen = () => socket.send(JSON.stringify({ t: 'create', name, options } satisfies ClientMessage));
+    socket.onopen = () => socket.send(JSON.stringify({ t: 'create', name, title: cardOf(name).title, options } satisfies ClientMessage));
     socket.onerror = () => finish(new Error('Cannot reach the server'));
     socket.onmessage = event => {
       const message = JSON.parse(event.data) as ServerMessage;
@@ -79,7 +80,7 @@ export function useRoom(code: string, name: string, spectate: boolean, remote: b
       lastHeard = Date.now();
       ws.onopen = () => {
         const token = readLocal<string | undefined>(keyOfToken, undefined);
-        ws.send(JSON.stringify({ t: 'join', code, name, token, spectate } satisfies ClientMessage));
+        ws.send(JSON.stringify({ t: 'join', code, name, title: cardOf(name).title, token, spectate } satisfies ClientMessage));
       };
       ws.onmessage = event => {
         if (socket.current !== ws) return;

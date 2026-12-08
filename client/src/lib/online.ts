@@ -4,6 +4,7 @@ import Peer, { type DataConnection } from 'peerjs';
 import { Manager, type RoomStore } from '../../../server/manager';
 import { Room, type Connection, type RoomData } from '../../../server/room';
 import { cleanName, parseClientMessage, type OpenRoom, type RoomOptions, type ServerMessage } from '../../../shared/protocol';
+import { cardOf } from './profiles';
 import { readLocal, writeLocal } from './store';
 
 const ROOM_PREFIX = 'lanchess:online-room:';
@@ -85,7 +86,7 @@ export function createOnlineRoom(name: string, options: RoomOptions): string {
       writeLocal(onlineTokenKey(m.code), m.token);
     } else if (m.t === 'error') problem = m.message;
   });
-  manager.handle(conn, { t: 'create', name: cleanName(name), options });
+  manager.handle(conn, { t: 'create', name: cleanName(name), title: cardOf(name).title, options });
   manager.disconnect(conn);
   if (!code || !saved(code)) throw new Error(problem || 'This browser does not allow saving the room');
   return code;

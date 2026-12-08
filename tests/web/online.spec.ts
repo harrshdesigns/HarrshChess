@@ -74,7 +74,7 @@ test('two devices play online with a room code, and survive a reload on both sid
   await host.goto('/#/history');
   await expect(host.locator('table.games tbody tr')).toHaveCount(1);
   await host.goto('/#/profiles');
-  await expect(host.locator('table')).toContainText('Lee');
+  await expect(host.getByRole('cell', { name: 'Lee', exact: true }).last()).toBeVisible();
   expect(problems).toEqual([]);
 });
 

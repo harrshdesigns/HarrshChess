@@ -5,6 +5,9 @@ import { ROLES, type Color, type Role } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '../../../shared/clock';
+import type { Title } from '../../../shared/protocol';
+import { cards } from '../lib/profiles';
+import { ProfileFace, TitleTag } from './Profile';
 import { pieceUrl, useSettings } from '../lib/settings';
 import { playSound } from '../lib/sounds';
 
@@ -73,17 +76,23 @@ export interface PlayerBarProps {
   clock?: ClockView | null;
   warn?: boolean;
   extra?: React.ReactNode;
+  /** A picture for the player; without one, their profile picture or initial is shown. */
+  avatar?: React.ReactNode;
+  /** null = no title; left out = the title of the profile with this name on this device. */
+  title?: Title | null;
 }
 
-export function PlayerBar({ color, name, pos, initialFen, clock, warn, extra }: PlayerBarProps) {
+export function PlayerBar({ color, name, pos, initialFen, clock, warn, extra, avatar, title }: PlayerBarProps) {
+  const card = cards.use()[name];
   const s = useSettings();
   const { captured, lead } = material(pos, initialFen, color);
   const checks = pos.remainingChecks;
   return (
     <div className={`player${pos.turn === color ? ' to-move' : ''}`} data-color={color}>
+      {avatar ?? <ProfileFace name={name} tone={color} />}
       <div className="player-info">
         <div className="player-name">
-          <span className={`swatch ${color}`} />
+          <TitleTag title={title === undefined ? card?.title : title} />
           <strong>{name}</strong>
           {extra}
           {checks && <span className="badge">checks given: {3 - checks[color]}/3</span>}

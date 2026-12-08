@@ -8,6 +8,11 @@ export const CODE_LENGTH = 6;
 export const MAX_CHAT = 300;
 export const MAX_NAME = 24;
 
+/** Chess titles a profile can wear. They are self-chosen, not verified. */
+export const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as const;
+export type Title = (typeof TITLES)[number];
+export const asTitle = (v: unknown): Title | undefined => TITLES.find(t => t === v);
+
 export interface RoomOptions {
   /** Colour of the person creating the room. */
   color: Color | 'random';
@@ -27,8 +32,8 @@ export const GAME_ACTIONS = [
 export type GameAction = (typeof GAME_ACTIONS)[number];
 
 export type ClientMessage =
-  | { t: 'create'; name: string; options: RoomOptions }
-  | { t: 'join'; code: string; name: string; token?: string; spectate?: boolean }
+  | { t: 'create'; name: string; title?: Title; options: RoomOptions }
+  | { t: 'join'; code: string; name: string; title?: Title; token?: string; spectate?: boolean }
   | { t: 'move'; uci: string; ply: number }
   | { t: 'action'; action: GameAction }
   | { t: 'chat'; text: string }
@@ -47,7 +52,7 @@ export interface RoomState {
   code: string;
   options: RoomOptions;
   status: 'waiting' | 'playing' | 'over';
-  players: Record<Color, { name: string; score: number } | null>;
+  players: Record<Color, { name: string; title?: Title; score: number } | null>;
   gameNumber: number;
   initialFen: string;
   moves: MoveRecord[];
@@ -155,12 +160,12 @@ export function parseClientMessage(raw: string): ClientMessage | null {
   switch (m.t) {
     case 'create': {
       const options = parseRoomOptions(m.options);
-      return isString(m.name, 100) && options ? { t: 'create', name: cleanName(m.name), options } : null;
+      return isString(m.name, 100) && options ? { t: 'create', name: cleanName(m.name), title: asTitle(m.title), options } : null;
     }
     case 'join':
       if (!isString(m.code, 16, 1) || !isString(m.name, 100)) return null;
       if (m.token !== undefined && !isString(m.token, 64)) return null;
-      return { t: 'join', code: normalizeCode(m.code), name: cleanName(m.name), token: m.token as string | undefined, spectate: m.spectate === true };
+      return { t: 'join', code: normalizeCode(m.code), name: cleanName(m.name), title: asTitle(m.title), token: m.token as string | undefined, spectate: m.spectate === true };
     case 'move':
       return isString(m.uci, 6, 4) && isInt(m.ply, 0, 5000) ? { t: 'move', uci: m.uci, ply: m.ply } : null;
     case 'action':

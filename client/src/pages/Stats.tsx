@@ -6,7 +6,7 @@ import { deviceGames } from '../lib/deviceGames';
 import { loadOpenings, openingOf } from '../lib/openings';
 import { useSettings } from '../lib/settings';
 
-const SOURCES = [['', 'All games'], ['lan', 'LAN and online'], ['computer', 'Against Stockfish'], ['local', 'Pass and play'], ['import', 'Imported']] as const;
+const SOURCES = [['', 'All games'], ['lan', 'LAN and online'], ['computer', 'Against bots'], ['local', 'Pass and play'], ['import', 'Imported']] as const;
 
 export function Stats() {
   const s = useSettings();

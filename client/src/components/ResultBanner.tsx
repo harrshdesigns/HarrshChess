@@ -7,7 +7,13 @@ import { Icon } from './Icon';
  * The sign over the board when a game ends: how it ended and who won.
  * `me` is the viewer's colour; without one (pass and play, spectators) the winner is named.
  */
-export function ResultBanner({ result, me, names }: { result: GameResult; me: Color | null; names: Record<Color, string> }) {
+export function ResultBanner({ result, me, names, children }: {
+  result: GameResult;
+  me: Color | null;
+  names: Record<Color, string>;
+  /** A rating change or a button under the verdict. */
+  children?: React.ReactNode;
+}) {
   const [closed, setClosed] = useState(false);
   if (closed || result.reason === 'aborted') return null;
   const { winner, reason } = result;
@@ -20,6 +26,7 @@ export function ResultBanner({ result, me, names }: { result: GameResult; me: Co
         {mood === 'won' && <Icon name="trophy" size={44} />}
         <strong>{reason === 'checkmate' ? 'Checkmate!' : REASON_TEXT[reason]}</strong>
         <span>{verdict}</span>
+        {children && <div className="result-actions">{children}</div>}
       </div>
     </div>
   );

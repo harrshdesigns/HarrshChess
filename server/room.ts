@@ -5,7 +5,7 @@ import {
   type ClockState,
 } from '../shared/clock';
 import { Game, type GameResult } from '../shared/game';
-import {
+import { type Title,
   type ChatLine, type GameAction, type OpenRoom, type Presence, type Role, type RoomOptions, type RoomState, type ServerMessage,
 } from '../shared/protocol';
 import { createPosition, initialFen } from '../shared/variants';
@@ -20,6 +20,7 @@ export interface Connection {
   ip: string;
   token: string;
   name: string;
+  title?: Title;
   ping: number | null;
   chatTimes: number[];
   send(message: ServerMessage): void;
@@ -28,6 +29,7 @@ export interface Connection {
 interface Seat {
   token: string;
   name: string;
+  title?: Title;
   score: number;
   /** Unused disconnect grace for this game, ms. */
   grace: number;
@@ -166,7 +168,7 @@ export class Room {
         let name = conn.name || (free === 'white' ? 'White' : 'Black');
         if (other?.name === name) name = `${name} (2)`;
         conn.name = name;
-        this.data.players[free] = { token: conn.token, name, score: 0, grace: this.data.options.graceSec * 1000, ip: conn.ip };
+        this.data.players[free] = { token: conn.token, name, title: conn.title, score: 0, grace: this.data.options.graceSec * 1000, ip: conn.ip };
         this.system(`${name} joined as ${free}`);
       } else {
         conn.name ||= 'Spectator';
@@ -412,7 +414,7 @@ export class Room {
     const d = this.data;
     const now = this.now();
     const tc = d.options.timeControl;
-    const seat = (c: Color) => (d.players[c] ? { name: d.players[c]!.name, score: d.players[c]!.score } : null);
+    const seat = (c: Color) => (d.players[c] ? { name: d.players[c]!.name, title: d.players[c]!.title, score: d.players[c]!.score } : null);
     return {
       code: d.code,
       options: d.options,
