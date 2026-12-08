@@ -11,6 +11,7 @@ import { Board } from '../components/Board';
 import { ConfirmButton, CopyButton, ExportButtons, ViewToggles } from '../components/Common';
 import { MoveList } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
+import { ResultBanner } from '../components/ResultBanner';
 import { liveRoom, refreshInfo } from '../lib/api';
 import { saveDeviceGames } from '../lib/deviceGames';
 import { openAnalysis } from '../lib/handoff';
@@ -154,6 +155,7 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
           movable={me && playing && live && room.online ? me : null}
           premoveFor={me && playing && live ? me : null}
           lastMove={lastMove}
+          banner={state.result && <ResultBanner key={state.gameNumber} result={state.result} me={me} names={{ white: names('white'), black: names('black') }} />}
           confirmable
           syncKey={`${room.receivedAt}:${room.rejected}`}
           onMove={uci => send({ t: 'move', uci, ply: total })}

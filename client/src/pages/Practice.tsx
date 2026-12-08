@@ -10,6 +10,7 @@ import { initialFen } from '../../../shared/variants';
 import { Board, lastMoveSquares } from '../components/Board';
 import { ViewToggles } from '../components/Common';
 import { MoveList } from '../components/MoveList';
+import { ResultBanner } from '../components/ResultBanner';
 import { useEngine } from '../engine/engine';
 import { useAssistLocked } from '../lib/api';
 import { openAnalysis } from '../lib/handoff';
@@ -275,6 +276,7 @@ function DrillBoard({ data, drill, initial, onAgain, onLeave }: { data: Loaded; 
           movable={!wrong && !result && myTurn ? drill.color : null}
           lastMove={game.moves.at(-1)?.uci}
           shapes={arrows}
+          banner={result && <ResultBanner result={result} me={drill.color} names={{ white: 'White', black: 'Black' }} />}
           syncKey={version}
           onMove={play}
         />

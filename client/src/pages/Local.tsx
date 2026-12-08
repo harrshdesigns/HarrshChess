@@ -14,6 +14,7 @@ import { Board, lastMoveSquares } from '../components/Board';
 import { ConfirmButton, ExportButtons, ViewToggles } from '../components/Common';
 import { MoveList } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
+import { ResultBanner } from '../components/ResultBanner';
 import { chess960Number, NameInput, PositionFields, TimeControlPicker, type PositionChoice } from '../components/Setup';
 import { useEngine } from '../engine/engine';
 import { api, useAssistLocked } from '../lib/api';
@@ -353,6 +354,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
           premoveFor={human && !result && live ? human : null}
           lastMove={game.moves[ply - 1]?.uci}
           shapes={live ? hint : []}
+          banner={result && <ResultBanner result={result} me={human} names={names} />}
           confirmable
           syncKey={version}
           onMove={play}

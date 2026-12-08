@@ -30,6 +30,8 @@ export interface BoardProps {
   confirmable?: boolean;
   /** Change this to force the board back to `pos` (for example after a rejected move). */
   syncKey?: unknown;
+  /** Drawn over the board, for example the result of a finished game. */
+  banner?: React.ReactNode;
 }
 
 export function lastMoveSquares(uci: string | undefined): Key[] | undefined {
@@ -180,6 +182,7 @@ export function Board(props: BoardProps) {
       {pocket(opposite(orientation))}
       <div className={`board-box${s.blindfold ? ' blindfold' : ''}${s.coordinates ? '' : ' no-coords'}`} data-fen={fen}>
         <div ref={element} className="board" />
+        {props.banner}
         {promotion && (
           <div className="overlay" onClick={reset}>
             <div className="promotion" onClick={e => e.stopPropagation()}>

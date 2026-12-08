@@ -273,6 +273,18 @@ table.stats th[scope='row'] { color: var(--text); font-size: 13px; width: 34%; }
 .where { justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .share-url { word-break: break-all; user-select: all; }
 
+/* ---------- end of game ---------- */
+.result-banner { position: absolute; inset: 0; z-index: 250; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.result-sign { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: min(280px, 80%); padding: 22px 36px; text-align: center; background: var(--card); border: 2px solid var(--border); border-radius: 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); pointer-events: auto; animation: arrive 0.35s ease-out; }
+.result-sign strong { font-size: 28px; line-height: 1.2; }
+.result-sign span { font-size: 18px; font-weight: 600; color: var(--muted); }
+.result-sign.won { border-color: var(--accent); }
+.result-sign.won > .icon, .result-sign.won span { color: var(--accent); }
+.result-sign.lost { border-color: var(--danger); }
+.result-sign.lost span { color: var(--danger); }
+.result-sign .close { position: absolute; top: 6px; right: 6px; width: 28px; min-height: 28px; border: none; background: none; }
+@keyframes arrive { from { opacity: 0; transform: scale(0.8); } }
+
 /* ---------- PC screens: the board in the middle, the panel to its right ---------- */
 @media (min-width: 861px) {
   /* Narrower windows keep a usable board and sit it as close to the middle as the panel allows. */
