@@ -45,3 +45,24 @@ test('on a phone the board takes the whole screen width, or the whole height whe
   await page.screenshot({ path: 'test-results/phone-turned.png' });
   expect(problems).toEqual([]);
 });
+
+test('on a PC the board is in the middle of the window, with the panel beside it', async ({ browser }) => {
+  const problems: string[] = [];
+  const page = await openPage(browser, `${HOST}/#/local`, problems);
+  await page.setViewportSize({ width: 1536, height: 860 });
+  await page.getByRole('button', { name: 'Start game' }).click();
+  for (const route of ['local', 'analysis', 'puzzles']) {
+    if (route !== 'local') await page.goto(`${HOST}/#/${route}`);
+    await expect.poll(() => offCentre(page, 'x'), route).toBeLessThanOrEqual(12);
+    expect((await board(page)).width).toBeGreaterThan(600);
+    const side = (await page.locator('.side').boundingBox())!;
+    expect(side.x).toBeGreaterThan((await board(page)).x + (await board(page)).width);
+    expect(side.x + side.width).toBeLessThanOrEqual(1536);
+    await page.screenshot({ path: `test-results/pc-${route}.png` });
+  }
+  // A narrower window cannot centre it, but nothing may spill over.
+  await page.setViewportSize({ width: 1100, height: 750 });
+  await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
+  expect((await board(page)).width).toBeGreaterThan(450);
+  expect(problems).toEqual([]);
+});

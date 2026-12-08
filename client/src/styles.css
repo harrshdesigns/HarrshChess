@@ -273,6 +273,20 @@ table.stats th[scope='row'] { color: var(--text); font-size: 13px; width: 34%; }
 .where { justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .share-url { word-break: break-all; user-select: all; }
 
+/* ---------- PC screens: the board in the middle, the panel to its right ---------- */
+@media (min-width: 861px) {
+  /* Narrower windows keep a usable board and sit it as close to the middle as the panel allows. */
+  .game-layout { justify-content: flex-start; --fit: max(calc(100vw - 816px), min(calc(100vw - var(--nav-w) - 456px), 560px)); }
+  .game-layout > .board-column {
+    --panel: 384px; --bar: 0px; --width: max(var(--board), 320px);
+    align-self: center;
+    margin-left: max(0px, min(calc(50vw - var(--width) / 2 - var(--bar) - var(--nav-w) - 24px), calc(100% - var(--width) - var(--panel))));
+  }
+  .game-layout.zen > .board-column { --panel: 304px; }
+  /* The evaluation bar hangs to the left, so it is the board itself that is centred. */
+  .game-layout > .board-column:has(.eval-bar) { --bar: 16px; }
+}
+
 /* ---------- phones: the board comes first ---------- */
 @media (max-width: 600px) and (orientation: portrait) {
   html:has(body:not(.mini) .game-layout) { scrollbar-gutter: auto; }
