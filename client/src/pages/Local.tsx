@@ -20,7 +20,7 @@ import { createPosition, initialFen, supportsEngine, VARIANTS } from '../../../s
 import { Board, lastMoveSquares } from '../components/Board';
 import { BotFace, BotList, BotTalk, ColourChoice } from '../components/Bots';
 import { ConfirmButton, ExportButtons, ViewToggles } from '../components/Common';
-import { MoveList } from '../components/MoveList';
+import { MoveList, MoveNav } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
 import { ResultBanner } from '../components/ResultBanner';
 import { chess960Number, NameInput, PositionFields, TimeControlPicker, type PositionChoice } from '../components/Setup';
@@ -453,6 +453,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
           {!result && <MiniButton route={human ? 'computer' : 'local'} before={() => keep(true)} />}
           <ExportButtons pos={shown.pos} orientation={orientation} lastMove={game.moves[ply - 1]?.uci} pgn={pgn} />
         </section>
+        <MoveNav className="phone-nav" total={game.moves.length} ply={ply} onSelect={select} />
       </aside>
     </div>
   );

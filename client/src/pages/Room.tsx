@@ -9,7 +9,7 @@ import { MAX_CHAT, type ChatLine, type GameAction, type RoomState } from '../../
 import { supportsEngine, VARIANTS } from '../../../shared/variants';
 import { Board } from '../components/Board';
 import { ConfirmButton, CopyButton, ExportButtons, ViewToggles } from '../components/Common';
-import { MoveList } from '../components/MoveList';
+import { MoveList, MoveNav } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
 import { ResultBanner } from '../components/ResultBanner';
 import { GameReview } from '../components/GameReview';
@@ -268,6 +268,7 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
         </section>
 
         <Chat lines={state.chat} muted={s.muteChat} onSend={text => send({ t: 'chat', text })} />
+        <MoveNav className="phone-nav" total={state.moves.length} ply={ply} onSelect={select} />
       </aside>
     </div>
   );

@@ -40,12 +40,24 @@ export function MoveList({ sans, initialFen, ply, onSelect }: {
         })}
         {!sans.length && <span className="muted">No moves yet</span>}
       </div>
-      <div className="row nav">
-        <button onClick={() => onSelect(0)} title="Start (↑)" aria-label="Start"><Icon name="first" /></button>
-        <button onClick={() => onSelect(Math.max(0, ply - 1))} title="Back (←)" aria-label="Back"><Icon name="prev" /></button>
-        <button onClick={() => onSelect(Math.min(sans.length, ply + 1))} title="Forward (→)" aria-label="Forward"><Icon name="next" /></button>
-        <button onClick={() => onSelect(sans.length)} title="End (↓)" aria-label="End"><Icon name="last" /></button>
-      </div>
+      <MoveNav total={sans.length} ply={ply} onSelect={onSelect} />
+    </div>
+  );
+}
+
+/** First, back, forward and last move. */
+export function MoveNav({ total, ply, onSelect, className = '' }: {
+  total: number;
+  ply: number;
+  onSelect: (ply: number) => void;
+  className?: string;
+}) {
+  return (
+    <div className={`row nav ${className}`}>
+      <button onClick={() => onSelect(0)} title="Start (↑)" aria-label="Start"><Icon name="first" /></button>
+      <button onClick={() => onSelect(Math.max(0, ply - 1))} title="Back (←)" aria-label="Back"><Icon name="prev" /></button>
+      <button onClick={() => onSelect(Math.min(total, ply + 1))} title="Forward (→)" aria-label="Forward"><Icon name="next" /></button>
+      <button onClick={() => onSelect(total)} title="End (↓)" aria-label="End"><Icon name="last" /></button>
     </div>
   );
 }
