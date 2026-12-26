@@ -1,3 +1,5 @@
+import { LanJoin } from '../components/LanJoin';
+import { app } from '../lib/device';
 import { useTabs } from '../components/Tabs';
 import { Icon } from '../components/Icon';
 import QRCode from 'qrcode';
@@ -137,6 +139,7 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
           <button aria-pressed={online} className={online ? 'active' : ''} onClick={() => choose(true)}>Over the internet</button>
         </div>
       )}
+      {app() && <div className={`pane${tabs.off('join')}`}><LanJoin /></div>}
       <section className={`card${tabs.off('join')}`} id="friend">
         <h2>Join a game</h2>
         <NameInput value={s.name} onChange={v => setSetting('name', v)} />

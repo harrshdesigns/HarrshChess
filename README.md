@@ -15,7 +15,7 @@ npm run apk       # release/LanChess.apk (needs a JDK and the Android SDK)
 
 **Windows:** run `LanChess-Setup.exe`. It installs for your user (no administrator needed) with Start menu and desktop shortcuts; remove it from Windows Settings → Apps, which keeps your saved games. LAN Chess starts the server, opens the game in its own window and stays in the tray; right-click the tray icon to quit. The launcher is not code-signed, so if the installer came from the internet, Windows may say "Unknown publisher": choose **More info → Run anyway**.
 
-**Android (10 or newer):** copy `LanChess.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games use the internet. LAN games are not in the app: to join one, open the PC's address in the phone's browser.
+**Android (10 or newer):** copy `LanChess.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games and the new-version check use the internet. To join a PC on your Wi-Fi, open **Play → Join game** and type the PC's address.
 
 The APK is signed with the key in `release-key/`, which is created on the first build and is not in git. Back it up: an update signed with a different key cannot be installed over the old app.
 
@@ -119,6 +119,12 @@ switched off works too, as long as the phone lets its clients talk to each other
 - **Light and dark mode**: switch at the bottom of the side bar; each browser remembers its choice
 - **Miniplayer**: a small separate window with only the board, for games, analysis, puzzles and opening drills (allow popups if the browser asks; it does not stay on top). Close it to get everything back. Arrow keys step through moves; a wrong puzzle or drill move is taken back, and a solved puzzle moves on to the next. Clocks, chat, resign and draw offers are in the full window.
 - Pass and play, play 16 bots rated from 250 to 3200 (approximate), each with its own openings and style, with a rating, graph and crowns for you; profiles with titles; a review with accuracy after each game, analysis board with variations, full game review, puzzles, position editor
+- **Friends**: under Profile, swap friend codes and challenge each other from inside the app (needs the internet, and both apps open)
+- **Training**: daily puzzle with a streak, 3 and 5 minute puzzle rush, tactic lessons, endgame drills against Stockfish, the mistakes from your own reviewed games, and achievements
+- **Accessibility and language**: larger text, high contrast, moves said aloud, and Hindi menus and buttons
+- **In the apps**: a notice when a newer [release](https://github.com/harrshdesigns/HarrshChess/releases) is published (tag it `v` plus the version, and attach the installer and APK); the Android app can open a PC's game on the same Wi-Fi
+- **Backup**: Settings → Backup saves profiles, games, puzzles and settings to one file that another device can restore (the host PC's own `data/` folder is separate)
+- On phones: vibration, the screen stays on during a game, drag the move strip to step through moves, and share a game as a picture with its moves
 - PGN and FEN import/export, board image, game history, player profiles with Elo and head-to-head
 
 Keys: ← → step through moves, ↑ ↓ jump to start or end, `f` flips the board.

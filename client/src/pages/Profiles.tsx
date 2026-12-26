@@ -1,3 +1,5 @@
+import { Friends } from '../components/Friends';
+import { Awards } from '../components/Awards';
 import { useTabs } from '../components/Tabs';
 import { useEffect, useState } from 'react';
 import { BOTS, isBotName } from '../../../shared/bots';
@@ -24,7 +26,7 @@ export function Profiles() {
   const mine = games.filter(g => g.white === (me || 'Player') || g.black === (me || 'Player')).slice(0, 10);
   const mineProfiles = [...new Set([...Object.keys(all), ...(me ? [me] : [])])];
 
-  const tabs = useTabs([['me', 'Me'], ['ladder', 'Bot ladder'], ['games', 'Games'], ['players', 'Players']] as const);
+  const tabs = useTabs([['me', 'Me'], ['friends', 'Friends'], ['ladder', 'Ladder'], ['games', 'Games'], ['players', 'Players'], ['awards', 'Awards']] as const);
 
   return (
     <div className="page wide">
@@ -39,6 +41,10 @@ export function Profiles() {
             <div className="figure"><b>👑 {ladder.beaten.size}</b><span>of {BOTS.length} bots beaten</span></div>
           </div>
         </div>
+      </section>
+
+      <section className={`card${tabs.off('friends')}`}>
+        <Friends />
       </section>
 
       <section className={`card${tabs.off('me')}`}>
@@ -114,6 +120,10 @@ export function Profiles() {
       )}
 
       <div className={`pane${tabs.off('players')}`}><Players /></div>
+
+      <section className={`card${tabs.off('awards')}`}>
+        <Awards player={me || 'Player'} />
+      </section>
     </div>
   );
 }

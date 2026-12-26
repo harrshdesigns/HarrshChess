@@ -1,3 +1,4 @@
+import { Backup } from '../components/Backup';
 import { GlassControls } from '../components/GlassMenu';
 import { useTabs } from '../components/Tabs';
 import { NameInput } from '../components/Setup';
@@ -6,6 +7,12 @@ import { playSound } from '../lib/sounds';
 
 const TOGGLES: [keyof Settings, string][] = [
   ['sound', 'Sounds'],
+  ['vibrate', 'Vibration on phones'],
+  ['speakMoves', 'Say moves aloud'],
+  ['largeText', 'Larger text'],
+  ['highContrast', 'High contrast'],
+  ['checkUpdates', 'Tell me about new versions (apps only, asks GitHub)'],
+  ['keepAwake', 'Keep the screen on during a game'],
   ['coordinates', 'Board coordinates'],
   ['showDests', 'Show legal moves as dots'],
   ['premove', 'Premoves'],
@@ -20,7 +27,7 @@ const TOGGLES: [keyof Settings, string][] = [
 
 export function SettingsPage() {
   const s = useSettings();
-  const tabs = useTabs([['look', 'Look'], ['game', 'Game']] as const);
+  const tabs = useTabs([['look', 'Look'], ['game', 'Game'], ['backup', 'Backup']] as const);
   return (
     <div className="page narrow">
       {tabs.bar}
@@ -34,6 +41,13 @@ export function SettingsPage() {
           <select value={s.theme} onChange={e => setSetting('theme', e.target.value as Settings['theme'])}>
             <option value="dark">Dark</option>
             <option value="light">Light</option>
+          </select>
+        </label>
+        <label>
+          Language
+          <select value={s.language} onChange={e => setSetting('language', e.target.value as Settings['language'])}>
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (menus and buttons)</option>
           </select>
         </label>
         <GlassControls />
@@ -68,6 +82,9 @@ export function SettingsPage() {
             {label}
           </label>
         ))}
+        </div>
+        <div className={`group${tabs.off('backup')}`}>
+          <Backup />
         </div>
       </section>
     </div>

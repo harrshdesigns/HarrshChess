@@ -1,5 +1,7 @@
 // All sounds are synthesised, so there are no audio files to ship or license.
+import { vibrate } from './device';
 import { settings } from './settings';
+import { speak } from './speech';
 
 let context: AudioContext | null = null;
 
@@ -36,6 +38,7 @@ const SOUNDS = {
 };
 
 export function playSound(name: keyof typeof SOUNDS) {
+  vibrate(name);
   if (!settings.get().sound) return;
   try {
     SOUNDS[name]();
@@ -45,5 +48,6 @@ export function playSound(name: keyof typeof SOUNDS) {
 }
 
 export function soundForSan(san: string) {
+  if (settings.get().speakMoves) speak(san);
   playSound(san.includes('+') || san.includes('#') ? 'check' : san.includes('x') ? 'capture' : 'move');
 }

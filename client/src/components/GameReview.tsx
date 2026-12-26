@@ -1,3 +1,4 @@
+import { rememberMistakes } from '../lib/training';
 import type { Color } from 'chessops/types';
 import { useEffect, useRef } from 'react';
 import { CLASS_INFO, type MoveClass } from '../../../shared/analysisConfig';
@@ -26,6 +27,9 @@ export function GameReview({ variant, initialFen, ucis, names, pgn }: {
     state.start();
   });
   const { review } = state;
+  useEffect(() => {
+    if (review) rememberMistakes(variant, review, names);
+  }, [review]);
 
   return (
     <section className="card game-review" data-testid="game-review">

@@ -20,6 +20,13 @@ export const WALLPAPERS = {
 } as const;
 
 export interface Settings {
+  language: 'en' | 'hi';
+  largeText: boolean;
+  highContrast: boolean;
+  speakMoves: boolean;
+  checkUpdates: boolean;
+  vibrate: boolean;
+  keepAwake: boolean;
   glass: boolean;
   /** How see-through the glass is, in percent. */
   glassClear: number;
@@ -52,6 +59,8 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
+  language: 'en', largeText: false, highContrast: false, speakMoves: false, checkUpdates: true,
+  vibrate: true, keepAwake: true,
   glass: true, glassClear: 45, glassBlur: 24, wallpaper: 'graphite',
   name: '', theme: globalThis.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark', board: 'green', pieces: 'cburnett', sound: true, animation: 200, coordinates: true,
   showDests: true, premove: true, autoQueen: false, confirmMove: false, keyboardInput: false, autoFlip: true,

@@ -1,6 +1,7 @@
 package io.github.harrshdesigns.lanchess;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -10,7 +11,10 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -31,13 +35,14 @@ public class MainActivity extends Activity {
   private static final int PICK_FILE = 1;
   /** Back closes what is on top, then goes to the screen before; only on the home screen does it answer false. */
   private static final String BACK = "(function () {"
-      + "var top = document.querySelector('.glass-scrim, .phone-backdrop, [aria-label=\\'Cancel promotion\\'], .result-sign .close');"
+      + "var top = document.querySelector('.decline-challenge, .glass-scrim, .phone-backdrop, [aria-label=\\'Cancel promotion\\'], .result-sign .close');"
       + "if (top) { top.click(); return true; }"
       + "if (location.hash.replace(/^#\\/?/, '') === '') return false;"
       + "if (history.length > 1) history.back(); else location.hash = '#/';"
       + "return true; })()";
   private WebView web;
   private ValueCallback<Uri[]> picking;
+  private TextToSpeech voice;
 
   @Override
   protected void onCreate(Bundle saved) {
@@ -58,10 +63,17 @@ public class MainActivity extends Activity {
 
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        // Only the game is shown in here; anything else goes to the browser.
-        if (HOST.equals(request.getUrl().getHost())) return false;
+        // Only the game is shown in here, from the app or from a PC at home; anything else goes to the browser.
+        if (HOST.equals(request.getUrl().getHost()) || atHome(request.getUrl())) return false;
         startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
         return true;
+      }
+
+      @Override
+      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        if (!request.isForMainFrame() || !atHome(request.getUrl())) return;
+        Toast.makeText(MainActivity.this, "Could not reach that PC. Check the address and Wi-Fi.", Toast.LENGTH_LONG).show();
+        view.loadUrl("https://" + HOST + "/");
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
@@ -130,6 +142,64 @@ public class MainActivity extends Activity {
     runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_SHORT).show());
   }
 
+  /** A plain-http address on the home network. */
+  private static boolean atHome(Uri url) {
+    String host = url.getHost();
+    return "http".equals(url.getScheme()) && host != null
+        && host.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01])|169\\.254)(\\.\\d{1,3}){2,3}");
+  }
+
+  /** "Say moves aloud": the web view has no speech of its own. */
+  @JavascriptInterface
+  public void speak(String text) {
+    runOnUiThread(() -> {
+      if (voice != null) {
+        voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "move");
+        return;
+      }
+      voice = new TextToSpeech(this, status -> {
+        if (status == TextToSpeech.SUCCESS) voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "move");
+      });
+    });
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (voice != null) voice.shutdown();
+    super.onDestroy();
+  }
+
+  /** The screen stays on while a game is being played. */
+  @JavascriptInterface
+  public void keepAwake(boolean on) {
+    runOnUiThread(() -> {
+      if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    });
+  }
+
+  /** "Share": put the picture in the gallery and offer it, with the moves, to other apps. */
+  @JavascriptInterface
+  public void share(String name, String base64, String text) {
+    try {
+      ContentValues values = new ContentValues();
+      values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+      values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+      values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LAN Chess");
+      Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+      try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+        out.write(Base64.decode(base64, Base64.DEFAULT));
+      }
+      Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
+          .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
+          .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      send.setClipData(ClipData.newRawUri(name, uri));
+      startActivity(Intent.createChooser(send, "Share game"));
+    } catch (Exception e) {
+      runOnUiThread(() -> Toast.makeText(this, "Could not share", Toast.LENGTH_SHORT).show());
+    }
+  }
+
   @Override
   protected void onActivityResult(int request, int result, Intent data) {
     if (request != PICK_FILE || picking == null) return;
@@ -151,7 +221,11 @@ public class MainActivity extends Activity {
 
   private void back() {
     web.evaluateJavascript(BACK, handled -> {
-      if (!"true".equals(handled)) finish();
+      if ("true".equals(handled)) return;
+      // Back from the PC's first screen returns to the app's own.
+      String url = web.getUrl();
+      if (url != null && atHome(Uri.parse(url))) web.loadUrl("https://" + HOST + "/");
+      else finish();
     });
   }
 }

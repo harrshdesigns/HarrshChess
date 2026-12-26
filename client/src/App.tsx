@@ -1,3 +1,7 @@
+import { ChallengeNotice } from './components/ChallengeNotice';
+import { UpdateNotice } from './components/UpdateNotice';
+import { Welcome } from './components/Welcome';
+import { showHindi } from './lib/hindi';
 import { GlassMenu } from './components/GlassMenu';
 import { TabBar } from './components/TabBar';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -12,6 +16,7 @@ import { BOARD_THEMES, PIECE_SETS, pieceUrl, useSettings, WALLPAPERS } from './l
 import { Analysis } from './pages/Analysis';
 import { Editor } from './pages/Editor';
 import { History } from './pages/History';
+import { Lessons } from './pages/Lessons';
 import { Home } from './pages/Home';
 import { Local } from './pages/Local';
 import { Practice } from './pages/Practice';
@@ -22,7 +27,7 @@ import { Room } from './pages/Room';
 import { SettingsPage } from './pages/SettingsPage';
 
 const NAV = [
-  ['', 'Play', 'home'], ['computer', 'Bots', 'cpu'], ['puzzles', 'Puzzles', 'puzzle'], ['practice', 'Learn', 'book'],
+  ['', 'Play', 'home'], ['computer', 'Bots', 'cpu'], ['puzzles', 'Puzzles', 'puzzle'], ['practice', 'Openings', 'book'], ['lessons', 'Lessons', 'bulb'],
   ['analysis', 'Analysis', 'search'], ['local', 'Pass & play', 'users'], ['editor', 'Editor', 'edit'], ['history', 'History', 'history'],
   ['stats', 'Stats', 'chart'], ['profiles', 'Profile', 'award'], ['settings', 'Settings', 'settings'],
 ] as const;
@@ -65,6 +70,22 @@ export function App() {
     root.style.setProperty('--wallpaper', WALLPAPERS[s.wallpaper] ?? WALLPAPERS.graphite);
   }, [s.glass, s.glassClear, s.glassBlur, s.wallpaper]);
 
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-large', s.largeText);
+    document.documentElement.toggleAttribute('data-contrast', s.highContrast);
+    document.documentElement.lang = s.language;
+  }, [s.largeText, s.highContrast, s.language]);
+
+  useEffect(() => {
+    if (s.language !== 'hi') return;
+    const stop = showHindi();
+    return () => {
+      stop();
+      // The English text comes back by drawing everything afresh.
+      location.reload();
+    };
+  }, [s.language]);
+
   const mini = path.startsWith('mini/');
   const [page = '', arg, extra] = (mini ? path.slice('mini/'.length) : path).split('/');
   const popped = miniWindow.use();
@@ -78,7 +99,8 @@ export function App() {
       case 'local': return <Local key="local" computer={false} startPosition={takePosition()} />;
       case 'computer': return <Local key={`computer-${arg ?? ''}`} computer opponent={arg} startPosition={takePosition()} />;
       case 'analysis': return <Analysis />;
-      case 'puzzles': return <Puzzles />;
+      case 'puzzles': return <Puzzles key={arg ?? ''} mode={arg} />;
+      case 'lessons': return <Lessons />;
       case 'editor': return <Editor />;
       case 'practice': return <Practice />;
       case 'stats': return <Stats />;
@@ -116,6 +138,9 @@ export function App() {
         </header>
       )}
       <main>{view}</main>
+      {!mini && <UpdateNotice />}
+      {!mini && <Welcome />}
+      {!mini && <ChallengeNotice />}
       {!mini && <TabBar page={page} items={NAV} />}
     </>
   );

@@ -66,7 +66,7 @@ static class LanChess
     static void Open()
     {
         if (Environment.GetEnvironmentVariable("NOBROWSER") == "1") return;
-        try { Process.Start("msedge.exe", "--app=" + url); }
+        try { Process.Start("msedge.exe", "--app=" + url + "/?app=windows"); }
         catch (Exception) { Process.Start(url); }
     }
 }

@@ -1,3 +1,4 @@
+import type { Mistake } from '../lib/training';
 import { PhoneControls, type Sheet } from './PhoneControls';
 import { Icon } from './Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
@@ -160,9 +161,14 @@ export function ReviewPanel({ state, initialFen, ply, names, onSelect, onRetry }
   );
 }
 
-/** Replays the positions where `color` went wrong and asks for a better move. */
-export function RetryMistakes({ review, variant, color, onDone }: { review: Review; variant: VariantId; color: Color; onDone: () => void }) {
-  const mistakes = useRef(review.moves.filter(m => m.color === color && (m.kind === 'mistake' || m.kind === 'blunder'))).current;
+/** Replays positions that went wrong and asks for a better move. */
+export function RetryMistakes({ items, onDone, onSolved, back = 'Back to analysis' }: {
+  items: Mistake[];
+  onDone: () => void;
+  onSolved?: (mistake: Mistake) => void;
+  back?: string;
+}) {
+  const mistakes = useRef(items).current;
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<'try' | 'checking' | 'wrong' | 'right' | 'shown'>('try');
   const [played, setPlayed] = useState<string | null>(null);
@@ -170,6 +176,7 @@ export function RetryMistakes({ review, variant, color, onDone }: { review: Revi
   const engine = useEngine();
   const [sheet, setSheet] = useState<Sheet>(null);
   const mistake = mistakes[index]!;
+  const { variant, color } = mistake;
   const before = new Game(variant, mistake.fenBefore);
   const after = new Game(variant, mistake.fenBefore);
   if (played) after.play(played);
@@ -189,6 +196,7 @@ export function RetryMistakes({ review, variant, color, onDone }: { review: Revi
       good = !!evaluation && winDrop(mistake.before, evaluation.score, color) < THRESHOLDS.inaccuracy;
     }
     setStatus(good ? 'right' : 'wrong');
+    if (good) onSolved?.(mistake);
     playSound(good ? 'start' : 'wrong');
   };
   const again = () => {
@@ -228,7 +236,7 @@ export function RetryMistakes({ review, variant, color, onDone }: { review: Revi
             {status === 'wrong' && <button onClick={again}>Try again</button>}
             {status !== 'right' && status !== 'shown' && <button onClick={() => { setPlayed(null); setStatus('shown'); }}>Show answer</button>}
             <button className="primary" onClick={next}>{index + 1 >= mistakes.length ? 'Finish' : 'Next'}</button>
-            <button onClick={onDone}>Back to analysis</button>
+            <button onClick={onDone}>{back}</button>
           </div>
         </section>
       </aside>

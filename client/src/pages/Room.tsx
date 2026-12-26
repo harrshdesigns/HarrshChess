@@ -1,3 +1,5 @@
+import { ShareButton } from '../components/ShareButton';
+import { useKeepAwake } from '../lib/device';
 import { Icon } from '../components/Icon';
 import type { Color } from 'chessops/types';
 import { opposite } from 'chessops/util';
@@ -160,6 +162,7 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
   // What needs an answer, or the room code to pass on, opens by itself on a phone.
   const asking = !!(theirDraw || theirTakeback || theirRematch || (me && state.status === 'waiting'));
   useEffect(() => setSheet(asking ? 'game' : null), [asking, state.status]);
+  useKeepAwake(!state.result);
 
   return (
     <div className={`game-layout${s.zen ? ' zen' : ''}`}>
@@ -175,6 +178,7 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
           banner={state.result && (
             <ResultBanner key={state.gameNumber} result={state.result} me={me} names={{ white: names('white'), black: names('black') }}>
               {reviewable && <button className="primary" onClick={() => openAnalysis({ pgn: pgn(), review: true })}>Game Review</button>}
+              <ShareButton pos={shown.pos} orientation={orientation} lastMove={lastMove} pgn={pgn} />
             </ResultBanner>
           )}
           confirmable

@@ -1,3 +1,4 @@
+import { ShareButton } from './ShareButton';
 import { Icon } from './Icon';
 import type { Position } from 'chessops/chess';
 import type { Color } from 'chessops/types';
@@ -72,6 +73,7 @@ export function ExportButtons({ pos, orientation, lastMove, pgn }: {
       <CopyButton text={pgn}>Copy PGN</CopyButton>
       <button onClick={() => download('game.pgn', pgn())}>Save PGN</button>
       <button onClick={() => void exportBoardImage(pos, orientation, lastMove)}>Board image</button>
+      <ShareButton pos={pos} orientation={orientation} lastMove={lastMove} pgn={pgn} />
     </div>
   );
 }

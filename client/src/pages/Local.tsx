@@ -1,3 +1,5 @@
+import { ShareButton } from '../components/ShareButton';
+import { useKeepAwake } from '../lib/device';
 import { Icon } from '../components/Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Color } from 'chessops/types';
@@ -231,6 +233,8 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     };
   }, []);
 
+  useKeepAwake(!result);
+
   const finish = (r: GameResult) => {
     if (clock) stopClock(clock, tc, Date.now());
     setResult(r);
@@ -410,6 +414,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
             <ResultBanner result={result} me={human} names={names}>
               {change !== null && <p className="rating-change">Rating {myRating} <b className={change < 0 ? 'down' : 'up'}>{change >= 0 ? '+' : ''}{change}</b></p>}
               {reviewable && <button className="primary" onClick={() => openAnalysis({ pgn: pgn(), review: true })}>Game Review</button>}
+              <ShareButton pos={game.pos} orientation={orientation} lastMove={game.moves.at(-1)?.uci} pgn={pgn} />
             </ResultBanner>
           )}
           confirmable

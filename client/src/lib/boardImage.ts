@@ -2,7 +2,8 @@ import type { Position } from 'chessops/chess';
 import { isDrop, type Color } from 'chessops/types';
 import { makeSquare, parseUci } from 'chessops/util';
 import { BOARD_THEMES, pieceUrl, settings } from './settings';
-import { download } from './ui';
+import { app } from './device';
+import { copyText, download } from './ui';
 
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -12,8 +13,8 @@ const loadImage = (src: string) =>
     image.src = src;
   });
 
-/** Draws the position on a canvas and saves it as a PNG. */
-export async function exportBoardImage(pos: Position, orientation: Color, lastMove?: string) {
+/** Draws the position on a canvas, as a PNG. */
+async function drawBoard(pos: Position, orientation: Color, lastMove?: string): Promise<Blob> {
   const SIZE = 960;
   const square = SIZE / 8;
   const canvas = document.createElement('canvas');
@@ -48,5 +49,29 @@ export async function exportBoardImage(pos: Position, orientation: Color, lastMo
       g.fillText(String(rank + 1), 5, i * square + 24);
     }
   }
-  canvas.toBlob(blob => blob && download('position.png', blob), 'image/png');
+  return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('No image'))), 'image/png'));
+}
+
+export async function exportBoardImage(pos: Position, orientation: Color, lastMove?: string) {
+  download('position.png', await drawBoard(pos, orientation, lastMove));
+}
+
+/** Hands the board and the moves to the phone's share sheet; says what happened where there is none. */
+export async function shareGame(pos: Position, orientation: Color, lastMove: string | undefined, pgn: string): Promise<string> {
+  const image = await drawBoard(pos, orientation, lastMove);
+  const native = app();
+  if (native) {
+    const reader = new FileReader();
+    reader.onload = () => native.share('lanchess-game.png', String(reader.result).split(',')[1] ?? '', pgn);
+    reader.readAsDataURL(image);
+    return '';
+  }
+  const data = { files: [new File([image], 'lanchess-game.png', { type: 'image/png' })], text: pgn };
+  if (navigator.canShare?.(data)) {
+    // Closing the share sheet is not an error.
+    await navigator.share(data).catch(() => {});
+    return '';
+  }
+  download('lanchess-game.png', image);
+  return (await copyText(pgn)) ? 'Image saved, moves copied' : 'Image saved';
 }

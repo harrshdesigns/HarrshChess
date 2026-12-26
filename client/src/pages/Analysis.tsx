@@ -1,3 +1,4 @@
+import { rememberMistakes } from '../lib/training';
 import { PhoneControls, type Sheet } from '../components/PhoneControls';
 import { Icon } from '../components/Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
@@ -222,6 +223,10 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
     view: { line: path.map((n, i) => (path[i - 1] ?? doc.tree).children.indexOf(n)), flipped, engineOn },
   }));
   const names = { white: doc.headers.get('White') ?? 'White', black: doc.headers.get('Black') ?? 'Black' };
+  // A review of a saved game adds its mistakes to the ones to practise.
+  useEffect(() => {
+    if (review.review) rememberMistakes(doc.variant, review.review, names);
+  }, [review.review]);
   const fens = [doc.initialFen, ...path.map(n => n.data.fen)];
   const opening = useOpening(fens, doc.variant === 'standard');
   const reviewed = onMain && path.length ? review.review?.moves[path.length - 1] : undefined;
@@ -238,7 +243,10 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
   const line = [...path];
   for (let walk: Tree = node; walk.children[0]; walk = walk.children[0]) line.push(walk.children[0]);
 
-  if (retry && review.review) return <RetryMistakes review={review.review} variant={doc.variant} color={retry} onDone={() => setRetry(null)} />;
+  if (retry && review.review) {
+    const items = review.review.moves.filter(m => m.color === retry && (m.kind === 'mistake' || m.kind === 'blunder')).map(m => ({ ...m, variant: doc.variant }));
+    return <RetryMistakes items={items} onDone={() => setRetry(null)} />;
+  }
 
   return (
     <div className={`game-layout analysis${s.zen ? ' zen' : ''}`}>

@@ -1,3 +1,4 @@
+import { useKeepAwake } from '../lib/device';
 import { PhoneControls, useViewPly, type Sheet } from '../components/PhoneControls';
 import { Icon } from '../components/Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
@@ -162,6 +163,7 @@ function DrillBoard({ data, drill, initial, onAgain, onLeave }: { data: Loaded; 
   }));
 
   const result = game.autoResult();
+  useKeepAwake(!result);
   const book = free ? [] : nextBookMoves(data.graph, lines, game.fen, data.book);
   const completed = !free && !wrong && book.length === 0;
   const inBook = !free && !completed;

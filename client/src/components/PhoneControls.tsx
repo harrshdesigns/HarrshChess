@@ -37,10 +37,26 @@ export function PhoneControls({ sans, initialFen, ply, onSelect, sheet, onSheet,
     const current = box?.querySelector<HTMLElement>('.current');
     if (box) box.scrollLeft = current ? current.offsetLeft - box.clientWidth / 2 : 0;
   }, [ply, sans.length]);
+  // Dragging along the strip steps through the moves: to the left goes forward.
+  const drag = useRef<{ x: number; ply: number; moved: boolean } | null>(null);
+  const scrub = {
+    onPointerDown: (e: React.PointerEvent) => (drag.current = { x: e.clientX, ply, moved: false }),
+    onPointerMove: (e: React.PointerEvent) => {
+      const from = drag.current;
+      if (!from || (e.pointerType === 'mouse' && !e.buttons)) return;
+      const steps = Math.trunc((from.x - e.clientX) / 28);
+      if (!steps && !from.moved) return;
+      if (!from.moved) e.currentTarget.setPointerCapture(e.pointerId);
+      from.moved = true;
+      onSelect(Math.max(0, Math.min(sans.length, from.ply + steps)));
+    },
+    onPointerUp: () => (drag.current = null),
+    onPointerCancel: () => (drag.current = null),
+  };
   const popup = (name: 'game' | 'more') => ({ 'aria-pressed': sheet === name, onClick: () => onSheet(sheet === name ? null : name) });
   return (
     <>
-      <div className="phone-strip" ref={strip}>
+      <div className="phone-strip" ref={strip} {...scrub}>
         {sans.map((san, i) => {
           const { number, color } = plyLabel(initialFen, i);
           return (
