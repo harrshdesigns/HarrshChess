@@ -1,3 +1,4 @@
+import { PhoneControls, type Sheet } from './PhoneControls';
 import { Icon } from './Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Color } from 'chessops/types';
@@ -167,6 +168,7 @@ export function RetryMistakes({ review, variant, color, onDone }: { review: Revi
   const [played, setPlayed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const engine = useEngine();
+  const [sheet, setSheet] = useState<Sheet>(null);
   const mistake = mistakes[index]!;
   const before = new Game(variant, mistake.fenBefore);
   const after = new Game(variant, mistake.fenBefore);
@@ -206,7 +208,15 @@ export function RetryMistakes({ review, variant, color, onDone }: { review: Revi
       <div className="board-column">
         <Board pos={shown.pos} variant={variant} orientation={color} movable={status === 'try' ? color : null} lastMove={played ?? undefined} shapes={bestArrow} syncKey={`${index}:${attempt}`} onMove={m => void tryMove(m)} />
       </div>
-      <aside className="side">
+      <PhoneControls sans={[]} initialFen={mistake.fenBefore} ply={0} onSelect={() => {}} sheet={sheet} onSheet={setSheet} label="Retry" icon="undo">
+        <b>{status === 'right' ? 'Correct' : status === 'wrong' ? 'Not good enough' : status === 'checking' ? 'Checking…' : `Better than ${mistake.san}?`}</b>
+        {status === 'wrong' && <button onClick={again}>Again</button>}
+        <button className="primary" onClick={next}>{index + 1 >= mistakes.length ? 'Done' : 'Skip on'}</button>
+      </PhoneControls>
+      <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
+        <section className="card in-more">
+          <a className="button phone-only" href="#/"><Icon name="home" />Home</a>
+        </section>
         <section className="card">
           <h3>Retry your mistakes · {index + 1} of {mistakes.length}</h3>
           <p>You played <b>{mistake.san}</b> here. Find a better move for {color}.</p>

@@ -17,7 +17,7 @@ if (existsSync('engine-full')) cpSync('engine-full', join(out, 'engine-full'), {
 
 // This project is GPL-3.0: ship its source along with the build.
 const source = join(out, 'source');
-for (const path of ['client', 'server', 'shared', 'scripts', 'tests', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'start-chess.bat', 'README.md', 'LICENSE', 'LICENSES.md']) {
+for (const path of ['client', 'server', 'shared', 'scripts', 'tests', 'windows', 'android', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'start-chess.bat', 'README.md', 'LICENSE', 'LICENSES.md']) {
   cpSync(path, join(source, path), { recursive: true });
 }
 

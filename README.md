@@ -6,6 +6,19 @@ analysis that runs in the browser. **Nothing needs the internet after the one-ti
 - One PC is the **host**: it runs a small server.
 - The other PC only needs a **browser**.
 
+## Windows app and Android app
+
+```
+npm run windows   # release/LanChess-Setup.exe
+npm run apk       # release/LanChess.apk (needs a JDK and the Android SDK)
+```
+
+**Windows:** run `LanChess-Setup.exe`. It installs for your user (no administrator needed) with Start menu and desktop shortcuts; remove it from Windows Settings → Apps, which keeps your saved games. LAN Chess starts the server, opens the game in its own window and stays in the tray; right-click the tray icon to quit. The launcher is not code-signed, so if the installer came from the internet, Windows may say "Unknown publisher": choose **More info → Run anyway**.
+
+**Android (10 or newer):** copy `LanChess.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games use the internet. LAN games are not in the app: to join one, open the PC's address in the phone's browser.
+
+The APK is signed with the key in `release-key/`, which is created on the first build and is not in git. Back it up: an update signed with a different key cannot be installed over the old app.
+
 ## Play online and install it as an app
 
 The website build (Vercel) adds online play with a room code, peer to peer:

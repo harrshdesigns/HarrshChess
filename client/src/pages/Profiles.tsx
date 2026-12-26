@@ -1,3 +1,4 @@
+import { useTabs } from '../components/Tabs';
 import { useEffect, useState } from 'react';
 import { BOTS, isBotName } from '../../../shared/bots';
 import { botLadder, DEFAULT_RATING } from '../../../shared/ladder';
@@ -23,9 +24,12 @@ export function Profiles() {
   const mine = games.filter(g => g.white === (me || 'Player') || g.black === (me || 'Player')).slice(0, 10);
   const mineProfiles = [...new Set([...Object.keys(all), ...(me ? [me] : [])])];
 
+  const tabs = useTabs([['me', 'Me'], ['ladder', 'Bot ladder'], ['games', 'Games'], ['players', 'Players']] as const);
+
   return (
     <div className="page wide">
-      <section className="card profile-head">
+      {tabs.bar}
+      <section className={`card profile-head${tabs.off('me')}`}>
         <ProfileFace name={me || 'Player'} size={112} />
         <div>
           <h1><TitleTag title={card.title} /> {me || 'Guest'}</h1>
@@ -37,7 +41,7 @@ export function Profiles() {
         </div>
       </section>
 
-      <section className="card">
+      <section className={`card${tabs.off('me')}`}>
         <h2>Profiles on this device</h2>
         <div className="row wrap">
           {mineProfiles.map(name => (
@@ -69,12 +73,12 @@ export function Profiles() {
         )}
       </section>
 
-      <section className="card">
+      <section className={`card${tabs.off('me')}`}>
         <h2>Rating against bots</h2>
         <RatingGraph ladder={ladder} />
       </section>
 
-      <section className="card">
+      <section className={`card${tabs.off('ladder')}`}>
         <h2>Bot ladder</h2>
         <div className="ladder">
           {BOTS.map(bot => (
@@ -87,8 +91,9 @@ export function Profiles() {
         </div>
       </section>
 
+      {!mine.length && <p className={`card muted phone-only${tabs.off('games')}`}>No games yet. Play one and it appears here.</p>}
       {mine.length > 0 && (
-        <section className="card">
+        <section className={`card${tabs.off('games')}`}>
           <h2>Recent games</h2>
           <table className="games">
             <thead><tr><th>Date</th><th>White</th><th>Black</th><th>Result</th><th /></tr></thead>
@@ -108,7 +113,7 @@ export function Profiles() {
         </section>
       )}
 
-      <Players />
+      <div className={`pane${tabs.off('players')}`}><Players /></div>
     </div>
   );
 }

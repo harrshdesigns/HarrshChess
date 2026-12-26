@@ -1,3 +1,5 @@
+import { GlassControls } from '../components/GlassMenu';
+import { useTabs } from '../components/Tabs';
 import { NameInput } from '../components/Setup';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl, setSetting, useSettings, type Settings } from '../lib/settings';
 import { playSound } from '../lib/sounds';
@@ -18,11 +20,14 @@ const TOGGLES: [keyof Settings, string][] = [
 
 export function SettingsPage() {
   const s = useSettings();
+  const tabs = useTabs([['look', 'Look'], ['game', 'Game']] as const);
   return (
     <div className="page narrow">
-      <section className="card">
+      {tabs.bar}
+      <section className="card settings">
         <h2>Settings</h2>
         <p className="muted">Saved in this browser.</p>
+        <div className={`group${tabs.off('look')}`}>
         <NameInput value={s.name} onChange={v => setSetting('name', v)} />
         <label>
           Appearance
@@ -31,6 +36,7 @@ export function SettingsPage() {
             <option value="light">Light</option>
           </select>
         </label>
+        <GlassControls />
         <label>Board</label>
         <div className="row wrap">
           {(Object.keys(BOARD_THEMES) as Settings['board'][]).map(name => (
@@ -54,12 +60,15 @@ export function SettingsPage() {
             <option value={0}>Off</option><option value={100}>Fast</option><option value={200}>Normal</option><option value={450}>Slow</option>
           </select>
         </label>
+        </div>
+        <div className={`group toggles${tabs.off('game')}`}>
         {TOGGLES.map(([key, label]) => (
           <label key={key} className="check">
             <input type="checkbox" checked={s[key] as boolean} onChange={e => { setSetting(key, e.target.checked as never); if (key === 'sound') playSound('move'); }} />
             {label}
           </label>
         ))}
+        </div>
       </section>
     </div>
   );

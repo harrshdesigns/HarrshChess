@@ -9,7 +9,8 @@ import { MAX_CHAT, type ChatLine, type GameAction, type RoomState } from '../../
 import { supportsEngine, VARIANTS } from '../../../shared/variants';
 import { Board } from '../components/Board';
 import { ConfirmButton, CopyButton, ExportButtons, ViewToggles } from '../components/Common';
-import { MoveList, MoveNav } from '../components/MoveList';
+import { PhoneControls, type Sheet } from '../components/PhoneControls';
+import { MoveList } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
 import { ResultBanner } from '../components/ResultBanner';
 import { GameReview } from '../components/GameReview';
@@ -70,6 +71,13 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
   const { role, presence, send } = room;
   const me: Color | null = role === 'spectator' ? null : role;
   const [flipped, setFlipped] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const said = state.chat.filter(l => l.role !== 'system').length;
+  const [readChat, setReadChat] = useState(said);
+  const unread = !s.muteChat && sheet !== 'more' && said > readChat;
+  useEffect(() => {
+    if (sheet === 'more') setReadChat(said);
+  }, [sheet, said]);
   /** null = follow the game; otherwise the number of moves shown. */
   const [viewPly, setViewPly] = useState<number | null>(null);
 
@@ -148,6 +156,10 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
   const act = (action: GameAction) => send({ t: 'action', action });
   const theirDraw = me && state.offers.draw === opposite(me);
   const theirTakeback = me && state.offers.takeback === opposite(me);
+  const theirRematch = !!me && state.offers.rematch.some(c => c !== me);
+  // What needs an answer, or the room code to pass on, opens by itself on a phone.
+  const asking = !!(theirDraw || theirTakeback || theirRematch || (me && state.status === 'waiting'));
+  useEffect(() => setSheet(asking ? 'game' : null), [asking, state.status]);
 
   return (
     <div className={`game-layout${s.zen ? ' zen' : ''}`}>
@@ -172,7 +184,8 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
         {bar(orientation)}
       </div>
 
-      <aside className="side">
+      <PhoneControls sans={state.moves.map(m => m.san)} initialFen={state.initialFen} ply={ply} onSelect={select} sheet={sheet} onSheet={setSheet} note={!room.online ? 'Connection lost. Reconnecting…' : room.notice || (state.adjourned ? 'Game paused until both players are back.' : '')} unread={unread} />
+      <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
         <section className="card">
           <div className="row spread">
             <div>
@@ -257,9 +270,10 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
           />
         )}
 
-        <section className="card">
+        <section className="card in-more">
+          <a className="button phone-only" href="#/"><Icon name="home" />Home</a>
           <MoveList sans={state.moves.map(m => m.san)} initialFen={state.initialFen} ply={ply} onSelect={select} />
-          <ViewToggles onFlip={() => setFlipped(f => !f)} />
+          <ViewToggles onFlip={() => { setFlipped(f => !f); setSheet(null); }} />
           <MiniButton route={`${online ? 'online' : 'room'}/${state.code}${me ? '' : '/watch'}`} />
           {!state.fairPlay && total > 0 && (
             <button className="primary" onClick={() => openAnalysis({ pgn: pgn() })}>Analyse this game</button>
@@ -268,7 +282,6 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
         </section>
 
         <Chat lines={state.chat} muted={s.muteChat} onSend={text => send({ t: 'chat', text })} />
-        <MoveNav className="phone-nav" total={state.moves.length} ply={ply} onSelect={select} />
       </aside>
     </div>
   );
@@ -276,7 +289,8 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
 
 function Invite({ code }: { code: string }) {
   // A link only helps when this page is on a public address.
-  if (!STANDALONE) return <p className="muted">They open LAN Chess, choose “Over the internet” and enter this code. Keep this app open: it runs the game.</p>;
+  // The Android app's own address means nothing on another device.
+  if (!STANDALONE || 'LanChessApp' in window) return <p className="muted">They open LAN Chess, choose “Over the internet” and enter this code. Keep this app open: it runs the game.</p>;
   const link = `${location.origin}/#/online/${code}`;
   return (
     <>
@@ -325,7 +339,7 @@ function Chat({ lines, muted, onSend }: { lines: ChatLine[]; muted: boolean; onS
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [visible.length]);
   return (
-    <section className="card chat">
+    <section className="card chat in-more">
       <div className="row spread">
         <strong>Chat</strong>
         <button onClick={() => setSetting('muteChat', !muted)}>{muted ? 'Unmute' : 'Mute'}</button>

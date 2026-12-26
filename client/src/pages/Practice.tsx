@@ -1,3 +1,4 @@
+import { PhoneControls, useViewPly, type Sheet } from '../components/PhoneControls';
 import { Icon } from '../components/Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Color } from 'chessops/types';
@@ -264,24 +265,48 @@ function DrillBoard({ data, drill, initial, onAgain, onLeave }: { data: Loaded; 
     arrows.push({ orig: squares[0]!, dest: squares[1], brush: 'green' });
   }
   const name = openingOf(data.book, [start, ...game.moves.map(m => m.fen)]);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const total = game.moves.length;
+  const view = useViewPly(total);
+  const shown = view.live ? game : Game.replay('standard', start, game.moves.slice(0, view.ply));
   const pgn = () => gameToPgn('standard', start, game.moves, { white: '?', black: '?', result, event: `Opening practice: ${drill.name}` });
 
   return (
     <div className={`game-layout${s.zen ? ' zen' : ''}`}>
       <div className="board-column">
         <Board
-          pos={game.pos}
+          pos={shown.pos}
           variant="standard"
           orientation={orientation}
-          movable={!wrong && !result && myTurn ? drill.color : null}
-          lastMove={game.moves.at(-1)?.uci}
-          shapes={arrows}
+          movable={view.live && !wrong && !result && myTurn ? drill.color : null}
+          lastMove={game.moves[view.ply - 1]?.uci}
+          shapes={view.live ? arrows : []}
           banner={result && <ResultBanner result={result} me={drill.color} names={{ white: 'White', black: 'Black' }} />}
           syncKey={version}
           onMove={play}
         />
       </div>
-      <aside className="side">
+      <PhoneControls sans={game.moves.map(m => m.san)} initialFen={start} ply={view.ply} onSelect={view.select} sheet={sheet} onSheet={setSheet} label="Drill" icon="book">
+        {wrong ? (
+          <>
+            <b className="warn">Off the line: {wrong.san}</b>
+            <button className="primary" onClick={retry}>Retry</button>
+          </>
+        ) : result ? (
+          <>
+            <b>{resultText(result)}</b>
+            <button className="primary" onClick={onAgain}>Again</button>
+          </>
+        ) : completed ? (
+          <b className="good">Opening complete, play on</b>
+        ) : (
+          <>
+            <b>{myTurn ? 'Your move' : 'Opponent is moving'}</b>
+            {inBook && myTurn && <button onClick={() => { setReveal(true); setMistakes(n => n + 1); }}><Icon name="bulb" />Show</button>}
+          </>
+        )}
+      </PhoneControls>
+      <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
         <section className="card" data-testid="drill">
           <strong>Practising: {drill.name}</strong>
           {name && <p className="opening">{name}</p>}
@@ -304,9 +329,10 @@ function DrillBoard({ data, drill, initial, onAgain, onLeave }: { data: Loaded; 
             <button onClick={onLeave}>Choose opening</button>
           </div>
         </section>
-        <section className="card">
-          <MoveList sans={game.moves.map(m => m.san)} initialFen={start} ply={game.moves.length} onSelect={() => {}} />
-          <ViewToggles onFlip={() => setFlipped(f => !f)} />
+        <section className="card in-more">
+          <a className="button phone-only" href="#/"><Icon name="home" />Home</a>
+          <MoveList sans={game.moves.map(m => m.san)} initialFen={start} ply={view.ply} onSelect={view.select} />
+          <ViewToggles onFlip={() => { setFlipped(f => !f); setSheet(null); }} />
           <MiniButton route="practice" before={save} />
           {game.moves.length > 0 && <button onClick={() => openAnalysis({ pgn: pgn() })}>Analyse this position</button>}
         </section>

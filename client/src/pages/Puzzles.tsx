@@ -1,3 +1,5 @@
+import { useKeys } from '../lib/ui';
+import { PhoneControls, useViewPly, type Sheet } from '../components/PhoneControls';
 import { Icon } from '../components/Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Color } from 'chessops/types';
@@ -221,6 +223,12 @@ function Solve({ puzzle, initial, theme, onNext, filters }: { puzzle: Puzzle; in
     return () => clearTimeout(timer);
   }, [wrong, status]);
 
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const total = game.moves.length;
+  const view = useViewPly(total);
+  const shown = useMemo(() => (view.live ? game : Game.replay('standard', fen, game.moves.slice(0, view.ply))), [game, view.ply]);
+  useKeys({ ArrowLeft: () => view.select(view.ply - 1), ArrowRight: () => view.select(view.ply + 1) });
+
   const expected = status === 'solving' && step % 2 === 1 ? solution[step] : undefined;
   const parsed = expected ? parseUci(expected) : undefined;
   const shapes: DrawShape[] = [];
@@ -231,17 +239,36 @@ function Solve({ puzzle, initial, theme, onNext, filters }: { puzzle: Puzzle; in
     <div className={`game-layout${s.zen ? ' zen' : ''}`}>
       <div className="board-column">
         <Board
-          pos={game.pos}
+          pos={shown.pos}
           variant="standard"
           orientation={flipped ? opposite(solver) : solver}
-          movable={status === 'solving' && !wrong && step % 2 === 1 ? solver : null}
-          lastMove={game.moves.at(-1)?.uci}
-          shapes={shapes}
+          movable={view.live && status === 'solving' && !wrong && step % 2 === 1 ? solver : null}
+          lastMove={game.moves[view.ply - 1]?.uci}
+          shapes={view.live ? shapes : []}
           syncKey={sync}
           onMove={play}
         />
       </div>
-      <aside className="side">
+      <PhoneControls sans={game.moves.map(m => m.san)} initialFen={fen} ply={view.ply} onSelect={view.select} sheet={sheet} onSheet={setSheet} label="Puzzle" icon="puzzle">
+        {status === 'solved' ? (
+          <>
+            <b className="good">Puzzle solved</b>
+            <button className="primary" onClick={onNext}>Next</button>
+          </>
+        ) : wrong ? (
+          <>
+            <b className="warn">Not that move</b>
+            <button className="primary" onClick={() => { setWrong(null); setSync(n => n + 1); }}>Retry</button>
+          </>
+        ) : (
+          <>
+            <b>{solver === 'white' ? 'White' : 'Black'} to play</b>
+            {!locked && <button onClick={() => { setHint(true); setMistakes(true); }}><Icon name="bulb" />Hint</button>}
+            <button onClick={onNext}>Skip</button>
+          </>
+        )}
+      </PhoneControls>
+      <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
         <section className="card" data-testid="puzzle">
           <div className="row spread"><strong>Puzzle {id}</strong><span className="badge">rating {rating}</span></div>
           {status === 'solving' && !wrong && <p>Find the best move for <b>{solver}</b>.</p>}
@@ -257,7 +284,10 @@ function Solve({ puzzle, initial, theme, onNext, filters }: { puzzle: Puzzle; in
             <MiniButton route="puzzles" before={save} />
           </div>
           {status === 'solved' && <p className="muted">Themes: {themeText.split(' ').map(spaced).join(', ')}</p>}
-          <ViewToggles onFlip={() => setFlipped(f => !f)} />
+        </section>
+        <section className="card in-more">
+          <a className="button phone-only" href="#/"><Icon name="home" />Home</a>
+          <ViewToggles onFlip={() => { setFlipped(f => !f); setSheet(null); }} />
         </section>
         {filters}
       </aside>

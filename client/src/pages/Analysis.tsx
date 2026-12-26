@@ -1,3 +1,4 @@
+import { PhoneControls, type Sheet } from '../components/PhoneControls';
 import { Icon } from '../components/Icon';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import { Node } from 'chessops/pgn';
@@ -232,6 +233,11 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
   if (reviewed) shapes.push(badge(reviewed.uci, reviewed.kind));
   const score = live.score ?? (onMain ? review.review?.scores[path.length] ?? null : null);
 
+  const [sheet, setSheet] = useState<Sheet>(null);
+  // The strip shows the line being looked at, including the moves still ahead.
+  const line = [...path];
+  for (let walk: Tree = node; walk.children[0]; walk = walk.children[0]) line.push(walk.children[0]);
+
   if (retry && review.review) return <RetryMistakes review={review.review} variant={doc.variant} color={retry} onDone={() => setRetry(null)} />;
 
   return (
@@ -251,7 +257,20 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
           />
         </div>
       </div>
-      <aside className="side">
+      <PhoneControls sans={line.map(n => n.data.san)} initialFen={doc.initialFen} ply={path.length} onSelect={n => setPath(line.slice(0, n))} sheet={sheet} onSheet={setSheet} label="Engine" icon="cpu">
+        {reviewed ? (
+          <b>
+            <span className="kind" style={{ background: CLASS_INFO[reviewed.kind].color }}>{CLASS_INFO[reviewed.kind].glyph}</span>
+            {CLASS_INFO[reviewed.kind].label}
+          </b>
+        ) : (
+          <b>{review.running ? 'Reviewing…' : 'Analysis'}</b>
+        )}
+        {engineAllowed && (
+          <button className={engineOn ? 'active' : ''} onClick={() => setEngineOn(o => !o)}>{engineOn ? 'Stop engine' : 'Start engine'}</button>
+        )}
+      </PhoneControls>
+      <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
         <section className="card">
           <div className="row spread">
             <strong>Analysis · {VARIANTS[doc.variant].name}</strong>
@@ -271,7 +290,8 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
           )}
           {live.panel}
         </section>
-        <section className="card">
+        <section className="card in-more keep-moves">
+          <a className="button phone-only" href="#/"><Icon name="home" />Home</a>
           <VariationTree tree={doc.tree} initialFen={doc.initialFen} current={current} review={review.review} onSelect={setPath} />
           <div className="row nav">
             <button onClick={() => setPath([])} aria-label="Start"><Icon name="first" /></button>
@@ -284,7 +304,7 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
           {current && (
             <input aria-label="Move comment" placeholder="Comment on this move" value={readComments(current.data).text} onChange={e => setComment(e.target.value)} />
           )}
-          <ViewToggles onFlip={() => setFlipped(f => !f)} />
+          <ViewToggles onFlip={() => { setFlipped(f => !f); setSheet(null); }} />
           <MiniButton
             route="analysis"
             before={() => {
@@ -307,7 +327,7 @@ function AnalysisBoard({ doc, children }: { doc: Document; children: React.React
         </section>
         {engineAllowed && main.length > 0 && (
           <section className="card">
-            <ReviewPanel state={review} initialFen={doc.initialFen} ply={onMain ? path.length : 0} names={names} onSelect={goMain} onRetry={setRetry} />
+            <ReviewPanel state={review} initialFen={doc.initialFen} ply={onMain ? path.length : 0} names={names} onSelect={n => { goMain(n); setSheet(null); }} onRetry={setRetry} />
           </section>
         )}
         {children}
@@ -339,7 +359,7 @@ function Loader({ error, games, variant, onPick, onLoadPgn, onLoadFen }: {
   const [fen, setFen] = useState('');
   const [chosen, setChosen] = useState(variant);
   return (
-    <details className="card loader" open={!!error}>
+    <details className="card loader in-more" open={!!error}>
       <summary>Load a game or position</summary>
       {error && <p className="warn">{error}</p>}
       {games.length > 1 && (

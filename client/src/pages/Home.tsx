@@ -1,3 +1,4 @@
+import { useTabs } from '../components/Tabs';
 import { Icon } from '../components/Icon';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
@@ -66,6 +67,7 @@ const startPosition = createPosition('standard', initialFen('standard'));
 export function Home({ startFen }: { startFen?: PositionChoice }) {
   const info = serverInfo.use();
   const s = useSettings();
+  const tabs = useTabs([['play', 'Play'], ['join', 'Join game'], ['host', 'Create game']] as const);
   const [form, setForm] = useState<Saved>(() => {
     const saved = readLocal<Saved>('lanchess:room-form', {
       color: 'random', timeControl: timed(5, 3), position: { variant: 'standard', startFen: '', chess960: '' }, rated: false, graceSec: 60,
@@ -112,28 +114,30 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
 
   return (
     <div className="page home">
-      <div className="hero">
+      {tabs.bar}
+      <div className={`hero${tabs.off('play')}`}>
         <div className="hero-board" aria-hidden="true">
           <Board pos={startPosition} variant="standard" orientation="white" />
         </div>
         <div className="hero-actions">
           <h1>Play Chess</h1>
           <p>{STANDALONE ? 'Play a friend online, device to device. The rest works offline.' : 'Two PCs, one room code. Play over your network or the internet.'}</p>
-          <button className="play-choice" onClick={() => document.getElementById('friend')?.scrollIntoView({ behavior: 'smooth' })}>
+          <button className="play-choice" onClick={() => { tabs.setTab('join'); document.getElementById('friend')?.scrollIntoView({ behavior: 'smooth' }); }}>
             <Icon name="users" size={30} /><span><b>Play a Friend</b><small>With a room code</small></span>
           </button>
           <a className="play-choice" href="#/computer"><Icon name="cpu" size={30} /><span><b>Play Bots</b><small>16 opponents, 250 to 3200</small></span></a>
           <a className="play-choice" href="#/puzzles"><Icon name="puzzle" size={30} /><span><b>Solve Puzzles</b><small>Offline, by rating and theme</small></span></a>
+          <a className="play-choice phone-choice" href="#/local"><Icon name="users" size={30} /><span><b>Pass and play</b><small>Two players, one phone</small></span></a>
         </div>
       </div>
-      <OpenGames />
+      <div className={`pane${tabs.off('play')}`}><OpenGames /></div>
       {!STANDALONE && (
-        <div className="row where" role="group" aria-label="Where to play">
+        <div className={`row where${tabs.tab === 'play' ? ' off-tab' : ''}`} role="group" aria-label="Where to play">
           <button aria-pressed={!online} className={online ? '' : 'active'} onClick={() => choose(false)}>On this network</button>
           <button aria-pressed={online} className={online ? 'active' : ''} onClick={() => choose(true)}>Over the internet</button>
         </div>
       )}
-      <section className="card" id="friend">
+      <section className={`card${tabs.off('join')}`} id="friend">
         <h2>Join a game</h2>
         <NameInput value={s.name} onChange={v => setSetting('name', v)} />
         <label>
@@ -156,7 +160,7 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
       </section>
 
       {online || info?.isHost ? (
-        <form className="card" onSubmit={create}>
+        <form className={`card${tabs.off('host')}`} onSubmit={create}>
           <h2>{online ? 'Create an online game' : 'Host a LAN game'}</h2>
           <PositionFields value={form.position} onChange={position => patch({ position })} />
           <TimeControlPicker value={form.timeControl} onChange={timeControl => patch({ timeControl })} />
@@ -177,7 +181,7 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
         </form>
       ) : (
         info && (
-          <section className="card">
+          <section className={`card${tabs.off('host')}`}>
             <h2>Hosting</h2>
             <p>Rooms are created on the host PC. Ask for the 6 character room code and join on the left.</p>
           </section>
@@ -185,7 +189,7 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
       )}
 
       {!online && info?.isHost && (
-        <section className="card">
+        <section className={`card${tabs.off('host')}`}>
           <h2>Connect the other PC</h2>
           <LanAddresses />
         </section>

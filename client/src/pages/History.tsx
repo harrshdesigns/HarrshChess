@@ -1,3 +1,4 @@
+import { useTabs } from '../components/Tabs';
 import { useEffect, useState } from 'react';
 import { REASON_TEXT } from '../../../shared/game';
 import type { GameSummary, StoredGame } from '../../../shared/records';
@@ -55,11 +56,13 @@ export function History() {
     }
   };
 
+  const tabs = useTabs([['games', 'Games'], ['import', 'Import']] as const);
   const set = (key: keyof typeof filter) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setFilter({ ...filter, [key]: e.target.value });
 
   return (
     <div className="page wide">
-      <section className="card">
+      {tabs.bar}
+      <section className={`card history${tabs.off('games')}`}>
         <h2>Game history</h2>
         <p className="muted">
           {device
@@ -104,7 +107,7 @@ export function History() {
           </tbody>
         </table>
       </section>
-      <section className="card">
+      <section className={`card${tabs.off('import')}`}>
         <h3>Import PGN</h3>
         <textarea rows={4} value={text} aria-label="PGN to import" placeholder="Paste PGN, or drop a file here" onChange={e => setText(e.target.value)} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void e.dataTransfer.files[0]?.text().then(importText); }} />
         <div className="row wrap">

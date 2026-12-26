@@ -22,6 +22,15 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export function download(filename: string, content: Blob | string) {
+  // The Android app has no browser downloads, so it saves the file itself.
+  const app = (window as { LanChessApp?: { save(name: string, type: string, base64: string): void } }).LanChessApp;
+  if (app) {
+    const blob = typeof content === 'string' ? new Blob([content], { type: 'application/x-chess-pgn' }) : content;
+    const reader = new FileReader();
+    reader.onload = () => app.save(filename, blob.type, String(reader.result).split(',')[1] ?? '');
+    reader.readAsDataURL(blob);
+    return;
+  }
   const url = URL.createObjectURL(typeof content === 'string' ? new Blob([content], { type: 'text/plain' }) : content);
   const link = document.createElement('a');
   link.href = url;

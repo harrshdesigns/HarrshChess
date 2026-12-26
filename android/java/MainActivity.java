@@ -1,0 +1,157 @@
+package io.github.harrshdesigns.lanchess;
+
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Collections;
+
+/** Shows the website build that is packed inside the app, served from a private https address. */
+public class MainActivity extends Activity {
+  private static final String HOST = "appassets.androidplatform.net";
+  private static final int PICK_FILE = 1;
+  /** Back closes what is on top, then goes to the screen before; only on the home screen does it answer false. */
+  private static final String BACK = "(function () {"
+      + "var top = document.querySelector('.glass-scrim, .phone-backdrop, [aria-label=\\'Cancel promotion\\'], .result-sign .close');"
+      + "if (top) { top.click(); return true; }"
+      + "if (location.hash.replace(/^#\\/?/, '') === '') return false;"
+      + "if (history.length > 1) history.back(); else location.hash = '#/';"
+      + "return true; })()";
+  private WebView web;
+  private ValueCallback<Uri[]> picking;
+
+  @Override
+  protected void onCreate(Bundle saved) {
+    super.onCreate(saved);
+    web = new WebView(this);
+    WebSettings settings = web.getSettings();
+    settings.setJavaScriptEnabled(true);
+    settings.setDomStorageEnabled(true);
+    settings.setMediaPlaybackRequiresUserGesture(false);
+    settings.setAllowFileAccess(false);
+    settings.setAllowContentAccess(false);
+    web.addJavascriptInterface(this, "LanChessApp");
+    web.setWebViewClient(new WebViewClient() {
+      @Override
+      public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+        return HOST.equals(request.getUrl().getHost()) ? asset(request.getUrl().getPath()) : null;
+      }
+
+      @Override
+      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        // Only the game is shown in here; anything else goes to the browser.
+        if (HOST.equals(request.getUrl().getHost())) return false;
+        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+        return true;
+      }
+    });
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override
+      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+        if (picking != null) picking.onReceiveValue(null);
+        picking = callback;
+        startActivityForResult(params.createIntent(), PICK_FILE);
+        return true;
+      }
+    });
+
+    // Keep the game clear of the status bar, the navigation bar and the keyboard.
+    FrameLayout frame = new FrameLayout(this);
+    frame.addView(web);
+    frame.setOnApplyWindowInsetsListener((view, insets) -> {
+      if (Build.VERSION.SDK_INT >= 30) {
+        android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+      } else {
+        view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+      }
+      return insets;
+    });
+    setContentView(frame);
+    // From Android 13 the back gesture arrives here; onBackPressed is no longer called on new versions.
+    if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+    if (saved == null || web.restoreState(saved) == null) web.loadUrl("https://" + HOST + "/");
+  }
+
+  private WebResourceResponse asset(String path) {
+    String name = path.equals("/") ? "/index.html" : path;
+    String end = name.substring(name.lastIndexOf('.') + 1);
+    String type = end.equals("html") ? "text/html"
+        : end.equals("js") || end.equals("mjs") ? "text/javascript"
+        : end.equals("css") ? "text/css"
+        : end.equals("wasm") ? "application/wasm"
+        : end.equals("svg") ? "image/svg+xml"
+        : end.equals("png") ? "image/png"
+        : end.equals("json") || end.equals("webmanifest") ? "application/json"
+        : "application/octet-stream";
+    try {
+      return new WebResourceResponse(type, null, getAssets().open("www" + name));
+    } catch (IOException missing) {
+      return new WebResourceResponse("text/plain", null, 404, "Not found", Collections.emptyMap(), null);
+    }
+  }
+
+  /** "Save PGN" and "Board image": write the file to the phone's Downloads folder. */
+  @JavascriptInterface
+  public void save(String name, String type, String base64) {
+    String message = "Saved to Downloads";
+    try {
+      ContentValues values = new ContentValues();
+      values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+      values.put(MediaStore.Downloads.MIME_TYPE, type);
+      values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+      Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+      try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+        out.write(Base64.decode(base64, Base64.DEFAULT));
+      }
+    } catch (Exception e) {
+      message = "Could not save the file";
+    }
+    final String text = message;
+    runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_SHORT).show());
+  }
+
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    if (request != PICK_FILE || picking == null) return;
+    picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+    picking = null;
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle out) {
+    super.onSaveInstanceState(out);
+    web.saveState(out);
+  }
+
+  @Override
+  @SuppressWarnings("deprecation")
+  public void onBackPressed() {
+    back();
+  }
+
+  private void back() {
+    web.evaluateJavascript(BACK, handled -> {
+      if (!"true".equals(handled)) finish();
+    });
+  }
+}

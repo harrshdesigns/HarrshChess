@@ -1,3 +1,4 @@
+import { useTabs } from '../components/Tabs';
 import { useEffect, useMemo, useState } from 'react';
 import { computeStats, fensOf, openingFamily, playerNames, winRate, type Tally } from '../../../shared/stats';
 import type { Book } from '../../../shared/practice';
@@ -16,6 +17,7 @@ export function Stats() {
   const [chosen, setChosen] = useState('');
   const [source, setSource] = useState('');
   const [book, setBook] = useState<Book | null>(null);
+  const tabs = useTabs([['all', 'Overview'], ['colour', 'Colour'], ['variant', 'Variant'], ['opening', 'Opening']] as const);
   const name = chosen || (names.includes(s.name) ? s.name : names[0] ?? '');
 
   useEffect(() => {
@@ -48,7 +50,8 @@ export function Stats() {
   }
   return (
     <div className="page wide">
-      <section className="card">
+      {tabs.bar}
+      <section className={`card${tabs.off('all')}`}>
         <h2>Personal stats</h2>
         <p className="muted">From the games saved on this device. A draw counts as half a win.</p>
         <div className="row wrap">
@@ -64,13 +67,15 @@ export function Stats() {
         </div>
         <div className="legend"><span><i className="win" /> Wins</span><span><i className="draw" /> Draws</span><span><i className="loss" /> Losses</span></div>
       </section>
-      <Table title="By colour" rows={stats.colours} />
-      <Table title="By variant" rows={stats.variants} />
+      <div className={`pane${tabs.off('colour')}`}><Table title="By colour" rows={stats.colours} /></div>
+      <div className={`pane${tabs.off('variant')}`}><Table title="By variant" rows={stats.variants} /></div>
+      <div className={`pane${tabs.off('opening')}`}>
       {locked ? (
         <section className="card"><h3>By opening</h3><p className="muted">Opening names are off while a live game is running.</p></section>
       ) : (
         <Table title="By opening (standard chess)" rows={stats.openings.slice(0, 25)} />
       )}
+      </div>
     </div>
   );
 }

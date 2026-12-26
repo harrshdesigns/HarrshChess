@@ -1,3 +1,5 @@
+import { GlassMenu } from './components/GlassMenu';
+import { TabBar } from './components/TabBar';
 import { ThemeToggle } from './components/ThemeToggle';
 import { ProfileFace, TitleTag } from './components/Profile';
 import { cards } from './lib/profiles';
@@ -6,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useAssistLocked, useInfoPolling } from './lib/api';
 import { clearHandoff, takePosition } from './lib/handoff';
 import { MiniPlaceholder, miniWindow } from './lib/mini';
-import { BOARD_THEMES, PIECE_SETS, pieceUrl, useSettings } from './lib/settings';
+import { BOARD_THEMES, PIECE_SETS, pieceUrl, useSettings, WALLPAPERS } from './lib/settings';
 import { Analysis } from './pages/Analysis';
 import { Editor } from './pages/Editor';
 import { History } from './pages/History';
@@ -55,6 +57,14 @@ export function App() {
     document.documentElement.style.setProperty('--sq-dark', dark);
   }, [s.theme, s.board]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute('data-glass', s.glass);
+    root.style.setProperty('--clear', `${s.glassClear}%`);
+    root.style.setProperty('--blur', `${s.glassBlur}px`);
+    root.style.setProperty('--wallpaper', WALLPAPERS[s.wallpaper] ?? WALLPAPERS.graphite);
+  }, [s.glass, s.glassClear, s.glassBlur, s.wallpaper]);
+
   const mini = path.startsWith('mini/');
   const [page = '', arg, extra] = (mini ? path.slice('mini/'.length) : path).split('/');
   const popped = miniWindow.use();
@@ -87,6 +97,7 @@ export function App() {
       {!mini && (
         <header className={s.zen ? 'zen' : ''}>
           <a className="logo" href="#/"><img src="/pieces/cburnett/wN.svg" alt="" /> LAN Chess</a>
+          <b className="page-title">{NAV.find(n => n[0] === page)?.[1] ?? 'LAN Chess'}</b>
           <nav>
             {NAV.map(([id, label, icon]) => (
               <a key={id} href={`#/${id}`} className={page === id ? 'active' : ''} title={label}><Icon name={icon} /><span>{label}</span></a>
@@ -99,11 +110,13 @@ export function App() {
               <TitleTag title={card?.title} />
               <span>{s.name || 'Guest'}</span>
             </a>
+            <GlassMenu />
             <ThemeToggle />
           </div>
         </header>
       )}
       <main>{view}</main>
+      {!mini && <TabBar page={page} items={NAV} />}
     </>
   );
 }

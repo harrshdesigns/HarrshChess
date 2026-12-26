@@ -1,6 +1,9 @@
 node_modules/
 dist/
 portable/
+release/
+# The APK signing key: never commit it.
+release-key/
 /data/
 engine-full/
 test-results/

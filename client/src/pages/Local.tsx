@@ -20,7 +20,8 @@ import { createPosition, initialFen, supportsEngine, VARIANTS } from '../../../s
 import { Board, lastMoveSquares } from '../components/Board';
 import { BotFace, BotList, BotTalk, ColourChoice } from '../components/Bots';
 import { ConfirmButton, ExportButtons, ViewToggles } from '../components/Common';
-import { MoveList, MoveNav } from '../components/MoveList';
+import { PhoneControls, type Sheet } from '../components/PhoneControls';
+import { MoveList } from '../components/MoveList';
 import { PlayerBar, type ClockView } from '../components/PlayerBar';
 import { ResultBanner } from '../components/ResultBanner';
 import { chess960Number, NameInput, PositionFields, TimeControlPicker, type PositionChoice } from '../components/Setup';
@@ -182,6 +183,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
   const [result, setResult] = useState<GameResult | null>(null);
   const [viewPly, setViewPly] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [hint, setHint] = useState<DrawShape[]>([]);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
@@ -317,6 +319,9 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     };
   }, [engine, version, !!result]);
 
+  // A finished game shows its result on the board, so nothing should cover it.
+  useEffect(() => setSheet(null), [!!result]);
+
   const assisted = () => {
     if (!human || setup.assisted) return;
     setup.assisted = true;
@@ -325,6 +330,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
 
   const askHint = async () => {
     if (!engine) return;
+    setSheet(null);
     assisted();
     const found = await engine
       .analyse({ fen: game.fen, depth: 14, chess960: variant === 'chess960', options: { 'Skill Level': 20, UCI_LimitStrength: false } })
@@ -340,6 +346,7 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
     if (game.moves.length < count) return;
     engine?.stop();
     assisted();
+    setSheet(null);
     game.undo(count);
     if (clock) {
       stopClock(clock, tc, Date.now());
@@ -411,7 +418,8 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
         />
         {bar(orientation)}
       </div>
-      <aside className="side">
+      <PhoneControls sans={game.moves.map(m => m.san)} initialFen={setup.fen} ply={ply} onSelect={select} sheet={sheet} onSheet={setSheet} note={error || (human && locked ? 'Paused: the engine is disabled while a live game is running.' : '')} />
+      <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
         <section className="card">
           <strong>{VARIANTS[variant].name} · {human ? 'Playing a bot' : 'Pass and play'}</strong>
           {human && <BotTalk bot={bot} text={said} />}
@@ -447,13 +455,13 @@ function LocalGame({ setup, resume, onNew, onRematch }: { setup: Playing; resume
           </div>
         </section>
         {reviewable && !inMiniWindow() && <GameReview variant={variant} initialFen={setup.fen} ucis={game.moves.map(m => m.uci)} names={names} pgn={pgn} />}
-        <section className="card">
+        <section className="card in-more">
+          <a className="button phone-only" href="#/"><Icon name="home" />Home</a>
           <MoveList sans={game.moves.map(m => m.san)} initialFen={setup.fen} ply={ply} onSelect={select} />
-          <ViewToggles onFlip={() => setFlipped(f => !f)} />
+          <ViewToggles onFlip={() => { setFlipped(f => !f); setSheet(null); }} />
           {!result && <MiniButton route={human ? 'computer' : 'local'} before={() => keep(true)} />}
           <ExportButtons pos={shown.pos} orientation={orientation} lastMove={game.moves[ply - 1]?.uci} pgn={pgn} />
         </section>
-        <MoveNav className="phone-nav" total={game.moves.length} ply={ply} onSelect={select} />
       </aside>
     </div>
   );

@@ -11,7 +11,20 @@ export const BOARD_THEMES = {
 
 export const PIECE_SETS = ['cburnett', 'chessnut', 'rhosgfx', 'fantasy', 'celtic'] as const;
 
+/** Quiet, deep backdrops behind the glass: one tone each, with a little light in two corners. */
+export const WALLPAPERS = {
+  graphite: 'radial-gradient(at 12% 0%, #4b4e57 0, transparent 55%), radial-gradient(at 92% 100%, #3b362e 0, transparent 55%), #141518',
+  midnight: 'radial-gradient(at 12% 0%, #2b4068 0, transparent 55%), radial-gradient(at 92% 100%, #1b2744 0, transparent 55%), #0b101d',
+  emerald: 'radial-gradient(at 12% 0%, #24503f 0, transparent 55%), radial-gradient(at 92% 100%, #12332a 0, transparent 55%), #08150f',
+  bronze: 'radial-gradient(at 12% 0%, #5a4630 0, transparent 55%), radial-gradient(at 92% 100%, #33261b 0, transparent 55%), #15100c',
+} as const;
+
 export interface Settings {
+  glass: boolean;
+  /** How see-through the glass is, in percent. */
+  glassClear: number;
+  glassBlur: number;
+  wallpaper: keyof typeof WALLPAPERS;
   name: string;
   theme: 'dark' | 'light';
   board: keyof typeof BOARD_THEMES;
@@ -39,6 +52,7 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
+  glass: true, glassClear: 45, glassBlur: 24, wallpaper: 'graphite',
   name: '', theme: globalThis.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark', board: 'green', pieces: 'cburnett', sound: true, animation: 200, coordinates: true,
   showDests: true, premove: true, autoQueen: false, confirmMove: false, keyboardInput: false, autoFlip: true,
   blindfold: false, zen: false, muteChat: false, engineLimit: 'depth', engineDepth: 16, engineSeconds: 2,

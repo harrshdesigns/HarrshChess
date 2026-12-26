@@ -89,9 +89,9 @@ test('a LAN game can be left, resumed from the lobby and played in the miniplaye
   await expect(mine).toContainText('Kim vs Lee');
   await guest.screenshot({ path: 'test-results/new-lobby.png' });
   await mine.getByRole('button', { name: 'Resume' }).click();
-  await expect(guest.getByText('Game paused')).toBeVisible();
+  await expect(guest.locator('.side').getByText('Game paused')).toBeVisible();
   await host.getByTestId('open-games').locator('.open-game', { hasText: code }).getByRole('button', { name: 'Resume' }).click();
-  await expect(guest.getByText('Game paused')).toHaveCount(0);
+  await expect(guest.locator('.side').getByText('Game paused')).toHaveCount(0);
   await expectMoves(host, 2);
 
   const [popup] = await Promise.all([guest.waitForEvent('popup'), guest.getByRole('button', { name: 'Miniplayer' }).click()]);

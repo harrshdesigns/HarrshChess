@@ -30,6 +30,7 @@ test('two devices play online with a room code, and survive a reload on both sid
 
   // The guest is a phone-sized screen joining by code.
   const guest = await open(browser, '/', problems, 'Lee', { width: 390, height: 844 });
+  await guest.getByRole('tab', { name: 'Join game' }).click();
   await guest.getByLabel('Room code').fill(code);
   await guest.getByRole('button', { name: 'Join' }).click();
   await expect(host.locator('.player[data-color="black"]')).toContainText('Lee');
@@ -38,10 +39,13 @@ test('two devices play online with a room code, and survive a reload on both sid
   await expect(moves(guest)).toHaveCount(1);
   await type(guest, 'e5');
   await expect(moves(host)).toHaveCount(2);
+  // On a phone, chat is behind More and the game buttons behind Game.
+  await guest.getByRole('button', { name: 'More', exact: true }).click();
   await guest.getByLabel('Chat message').fill('hello from the phone');
   await guest.getByRole('button', { name: 'Send' }).click();
   await expect(host.getByText('hello from the phone')).toBeVisible();
   await guest.screenshot({ path: 'test-results/web-phone-room.png' });
+  await guest.getByRole('button', { name: 'More', exact: true }).click();
   await host.screenshot({ path: 'test-results/web-host-room.png' });
 
   const watcher = await open(browser, `/#/online/${code}/watch`, problems, 'Sam');
@@ -68,6 +72,7 @@ test('two devices play online with a room code, and survive a reload on both sid
   await type(host, 'Bb5');
   await expect(moves(guest)).toHaveCount(5);
 
+  await guest.getByRole('button', { name: 'Game', exact: true }).click();
   await guest.getByRole('button', { name: 'Resign' }).click();
   await guest.getByRole('button', { name: 'Sure?' }).click();
   await expect(host.getByTestId('result')).toBeVisible();
