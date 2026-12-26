@@ -196,7 +196,7 @@ public class MainActivity extends Activity {
       ContentValues values = new ContentValues();
       values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
       values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-      values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LAN Chess");
+      values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Knightly");
       Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
       try (OutputStream out = getContentResolver().openOutputStream(uri)) {
         out.write(Base64.decode(base64, Base64.DEFAULT));

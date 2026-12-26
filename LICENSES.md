@@ -1,6 +1,6 @@
 # Licences and notices
 
-LAN Chess is licensed under the **GNU General Public License v3.0 or later** (see [LICENSE](LICENSE)),
+Knightly is licensed under the **GNU General Public License v3.0 or later** (see [LICENSE](LICENSE)),
 because it builds on Stockfish, chessops and chessground, which are GPL.
 
 ## Bundled in the build

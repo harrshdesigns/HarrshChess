@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title LAN Chess
+title Knightly
 cd /d "%~dp0"
 if "%PORT%"=="" set "PORT=3000"
 

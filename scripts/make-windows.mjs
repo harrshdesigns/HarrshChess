@@ -1,4 +1,4 @@
-// Adds LanChess.exe to the portable folder and packs it into the installer, release/LanChess-Setup.exe.
+// Adds LanChess.exe to the portable folder and packs it into the installer, release/Knightly-Setup.exe.
 // Both are compiled with the C# compiler that ships with Windows.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,6 +26,6 @@ execFileSync(join(process.env.WINDIR, 'System32/tar.exe'), ['-a', '-c', '-f', pa
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 writeFileSync('release/version.cs', `[assembly: System.Reflection.AssemblyVersion("${version}.0")]\n`);
-compile('release/LanChess-Setup.exe', 'Setup.cs', `/resource:${payload},app.zip`, '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', join('release', 'version.cs'));
+compile('release/Knightly-Setup.exe', 'Setup.cs', `/resource:${payload},app.zip`, '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', join('release', 'version.cs'));
 for (const file of [payload, 'release/icon.ico', 'release/version.cs', 'release/LanChess-Windows.zip']) rmSync(file, { force: true });
-console.log('Windows installer ready: release/LanChess-Setup.exe');
+console.log('Windows installer ready: release/Knightly-Setup.exe');

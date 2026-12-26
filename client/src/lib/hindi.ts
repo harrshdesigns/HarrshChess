@@ -24,7 +24,7 @@ const HINDI: Record<string, string> = {
   Me: 'मैं', Ladder: 'सीढ़ी', Games: 'खेल', Players: 'खिलाड़ी', Awards: 'पुरस्कार', 'Bot ladder': 'बॉट सीढ़ी', 'Bot rating': 'बॉट रेटिंग',
   'Recent games': 'हाल के खेल', 'Create profile': 'प्रोफ़ाइल बनाएँ', Overview: 'सारांश', Colour: 'रंग', Variant: 'प्रकार', Opening: 'ओपनिंग',
   Import: 'आयात', Beginner: 'शुरुआती', Intermediate: 'मध्यम', Advanced: 'उन्नत', Master: 'मास्टर',
-  'Welcome to LAN Chess': 'LAN Chess में आपका स्वागत है', 'Start playing': 'खेलना शुरू करें',
+  'Welcome to Knightly': 'Knightly में आपका स्वागत है', 'Start playing': 'खेलना शुरू करें',
 };
 
 /** Text people typed themselves is left alone. */

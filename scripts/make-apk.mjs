@@ -1,4 +1,4 @@
-// Builds release/LanChess.apk from the website build, with only the Android SDK and a JDK (no Gradle).
+// Builds release/Knightly.apk from the website build, with only the Android SDK and a JDK (no Gradle).
 // The signing key is made on first use in release-key/. Keep it: an update must be signed with the same key.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -40,9 +40,9 @@ if (!existsSync(key)) {
   mkdirSync('release-key', { recursive: true });
   writeFileSync(passFile, randomBytes(24).toString('base64url'));
   run(jdk('keytool'), ['-genkeypair', '-keystore', key, '-alias', 'lanchess', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '10000',
-    '-dname', 'CN=LAN Chess', '-storepass:file', passFile, '-keypass:file', passFile]);
+    '-dname', 'CN=Knightly', '-storepass:file', passFile, '-keypass:file', passFile]);
 }
-const out = 'release/LanChess.apk';
+const out = 'release/Knightly.apk';
 java(['apksigner.jar', 'com.android.apksigner.ApkSignerTool'], ['sign', '--ks', key, '--ks-pass', `file:${resolve(passFile)}`, '--out', out, join(work, 'aligned.apk')]);
 java(['apksigner.jar', 'com.android.apksigner.ApkSignerTool'], ['verify', '--verbose', out]);
 rmSync(`${out}.idsig`, { force: true });

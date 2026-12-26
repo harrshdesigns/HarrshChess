@@ -9,7 +9,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
-  <application android:label="LAN Chess" android:icon="@drawable/icon" android:theme="@style/App"
+  <application android:label="Knightly" android:icon="@drawable/icon" android:theme="@style/App"
       android:enableOnBackInvokedCallback="true">
     <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">

@@ -47,7 +47,7 @@ export function Friends({ title = 'Friends' }: { title?: string }) {
       <div className="friend-code">
         <span className="muted">Your friend code</span>
         <b data-testid="friend-code" translate="no">{showCode(mine.code)}</b>
-        <CopyButton text={() => `Add me on LAN Chess. My friend code is ${showCode(mine.code)}`}>Copy invite</CopyButton>
+        <CopyButton text={() => `Add me on Knightly. My friend code is ${showCode(mine.code)}`}>Copy invite</CopyButton>
       </div>
       <p className="muted" data-testid="friend-status">{STATUS[state]}</p>
       {!mine.list.length && <p className="muted">Add a friend below, then challenge them from here.</p>}

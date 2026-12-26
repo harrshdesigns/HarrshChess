@@ -21,9 +21,9 @@ export function readBackup(text: string): Data {
   try {
     file = JSON.parse(text);
   } catch {
-    throw new Error('That is not a LAN Chess backup.');
+    throw new Error('That is not a Knightly backup.');
   }
-  if (file?.app !== 'lanchess' || typeof file.data !== 'object' || !file.data) throw new Error('That is not a LAN Chess backup.');
+  if (file?.app !== 'lanchess' || typeof file.data !== 'object' || !file.data) throw new Error('That is not a Knightly backup.');
   return Object.fromEntries(Object.entries(file.data).filter((e): e is [string, string] =>
     e[0].startsWith(PREFIX) && !LOCAL_ONLY.test(e[0]) && typeof e[1] === 'string'));
 }

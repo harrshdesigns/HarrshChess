@@ -24,7 +24,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="card" role="dialog" aria-label="Welcome">
-        <h2>{step === 0 ? 'Welcome to LAN Chess' : TOUR[step - 1]![0]}</h2>
+        <h2>{step === 0 ? 'Welcome to Knightly' : TOUR[step - 1]![0]}</h2>
         {step === 0 ? (
           <>
             <NameInput value={s.name} onChange={v => setSetting('name', v)} />

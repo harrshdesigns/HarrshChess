@@ -829,3 +829,6 @@ body.mini .confirm-bar { position: fixed; left: 8px; right: 8px; bottom: 8px; z-
 .friend-list small { color: var(--muted); }
 .challenge-status { left: 12px; right: 12px; width: fit-content; margin: 0 auto; z-index: 650; }
 .challenge-wait { display: flex; flex-direction: column; gap: 8px; }
+
+/* The logo is the app icon, which brings its own background. */
+.logo img, [data-glass] .logo img { padding: 0; background: none; border-radius: 7px; }

@@ -310,7 +310,7 @@ function RoomView({ code, room, state, online }: { code: string; room: RoomConne
 function Invite({ code }: { code: string }) {
   // A link only helps when this page is on a public address.
   // The Android app's own address means nothing on another device.
-  if (!STANDALONE || 'LanChessApp' in window) return <p className="muted">They open LAN Chess, choose “Over the internet” and enter this code. Keep this app open: it runs the game.</p>;
+  if (!STANDALONE || 'LanChessApp' in window) return <p className="muted">They open Knightly, choose “Over the internet” and enter this code. Keep this app open: it runs the game.</p>;
   const link = `${location.origin}/#/online/${code}`;
   return (
     <>

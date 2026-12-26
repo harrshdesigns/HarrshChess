@@ -28,7 +28,7 @@ try {
   process.exit(1);
 }
 
-console.log('\n  LAN Chess is running. No internet needed.\n');
+console.log('\n  Knightly is running. No internet needed.\n');
 console.log(`  On this PC:        http://localhost:${port}`);
 const addresses = lanAddresses();
 for (const a of addresses) console.log(`  On the other PC:   http://${a.address}:${port}   (${a.name})`);

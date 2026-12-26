@@ -27,7 +27,7 @@ static class LanChess
             string node = Path.Combine(dir, "runtime", "node.exe");
             if (!File.Exists(node) || !File.Exists(Path.Combine(dir, "dist", "server.mjs")))
             {
-                MessageBox.Show("Keep LanChess.exe in its folder, next to \"runtime\" and \"dist\". Unzip the whole download first.", "LAN Chess");
+                MessageBox.Show("Keep LanChess.exe in its folder, next to \"runtime\" and \"dist\". Unzip the whole download first.", "Knightly");
                 return;
             }
             var start = new ProcessStartInfo(node, "dist\\server.mjs") { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true };
@@ -36,19 +36,19 @@ static class LanChess
                 for (int i = 0; i < 100 && !server.HasExited && !Listening(int.Parse(port)); i++) Thread.Sleep(100);
                 if (server.HasExited)
                 {
-                    MessageBox.Show("The server could not start. Run start-chess.bat to see why.", "LAN Chess");
+                    MessageBox.Show("The server could not start. Run start-chess.bat to see why.", "Knightly");
                     return;
                 }
                 Open();
                 Application.EnableVisualStyles();
                 var menu = new ContextMenu(new[] {
-                    new MenuItem("Open LAN Chess", delegate { Open(); }),
+                    new MenuItem("Open Knightly", delegate { Open(); }),
                     new MenuItem("Quit", delegate { Application.Exit(); }),
                 });
-                using (var tray = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "LAN Chess", ContextMenu = menu, Visible = true })
+                using (var tray = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "Knightly", ContextMenu = menu, Visible = true })
                 {
                     tray.DoubleClick += delegate { Open(); };
-                    tray.ShowBalloonTip(4000, "LAN Chess is running", "Right-click this icon to quit.", ToolTipIcon.None);
+                    tray.ShowBalloonTip(4000, "Knightly is running", "Right-click this icon to quit.", ToolTipIcon.None);
                     Application.Run();
                 }
                 if (!server.HasExited) server.Kill();

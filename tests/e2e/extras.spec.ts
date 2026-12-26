@@ -24,7 +24,7 @@ test('a backup saved on one device restores on another, adding to what is there'
   await expect.poll(() => second.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('lanchess:cards') ?? '{}')).sort())).toEqual(['Ottilie', 'Pernille']);
 
   await second.getByLabel('Restore from a file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('not a backup') });
-  await expect(second.getByRole('alert')).toContainText('not a LAN Chess backup');
+  await expect(second.getByRole('alert')).toContainText('not a Knightly backup');
   expect(problems).toEqual([]);
 });
 

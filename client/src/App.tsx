@@ -118,8 +118,8 @@ export function App() {
       <style>{pieceCss(s.pieces)}</style>
       {!mini && (
         <header className={s.zen ? 'zen' : ''}>
-          <a className="logo" href="#/"><img src="/pieces/cburnett/wN.svg" alt="" /> LAN Chess</a>
-          <b className="page-title">{NAV.find(n => n[0] === page)?.[1] ?? 'LAN Chess'}</b>
+          <a className="logo" href="#/"><img src="/icons/icon.svg" alt="" /> Knightly</a>
+          <b className="page-title">{NAV.find(n => n[0] === page)?.[1] ?? 'Knightly'}</b>
           <nav>
             {NAV.map(([id, label, icon]) => (
               <a key={id} href={`#/${id}`} className={page === id ? 'active' : ''} title={label}><Icon name={icon} /><span>{label}</span></a>

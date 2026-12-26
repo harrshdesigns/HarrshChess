@@ -1,4 +1,4 @@
-# LAN Chess
+# Knightly
 
 Browser chess for two PCs on the same network, joined by a 6 character room code, with Stockfish
 analysis that runs in the browser. **Nothing needs the internet after the one-time setup.**
@@ -9,13 +9,13 @@ analysis that runs in the browser. **Nothing needs the internet after the one-ti
 ## Windows app and Android app
 
 ```
-npm run windows   # release/LanChess-Setup.exe
-npm run apk       # release/LanChess.apk (needs a JDK and the Android SDK)
+npm run windows   # release/Knightly-Setup.exe
+npm run apk       # release/Knightly.apk (needs a JDK and the Android SDK)
 ```
 
-**Windows:** run `LanChess-Setup.exe`. It installs for your user (no administrator needed) with Start menu and desktop shortcuts; remove it from Windows Settings → Apps, which keeps your saved games. LAN Chess starts the server, opens the game in its own window and stays in the tray; right-click the tray icon to quit. The launcher is not code-signed, so if the installer came from the internet, Windows may say "Unknown publisher": choose **More info → Run anyway**.
+**Windows:** run `Knightly-Setup.exe`. It installs for your user (no administrator needed) with Start menu and desktop shortcuts; remove it from Windows Settings → Apps, which keeps your saved games. Knightly starts the server, opens the game in its own window and stays in the tray; right-click the tray icon to quit. The launcher is not code-signed, so if the installer came from the internet, Windows may say "Unknown publisher": choose **More info → Run anyway**.
 
-**Android (10 or newer):** copy `LanChess.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games and the new-version check use the internet. The app plays over the internet only; a PC joins it by choosing **Over the internet**.
+**Android (10 or newer):** copy `Knightly.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games and the new-version check use the internet. The app plays over the internet only; a PC joins it by choosing **Over the internet**.
 
 The APK is signed with the key in `release-key/`, which is created on the first build and is not in git. Back it up: an update signed with a different key cannot be installed over the old app.
 
@@ -86,7 +86,7 @@ If several are listed, use the one of the adapter that connects to the other PC.
 The first start may ask for permission: tick **Private networks** and allow. If it did not ask, open PowerShell **as administrator** and run:
 
 ```powershell
-New-NetFirewallRule -DisplayName "LAN Chess" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "Knightly" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
 ```
 
 The network must be marked Private (Settings → Network & internet → your connection → **Private network**).

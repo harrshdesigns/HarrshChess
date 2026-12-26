@@ -87,7 +87,7 @@ export function importPgn(text: string): ParsedGame[] {
 
 export function makeHeaders(variant: VariantId, initialFen: string, extra: Record<string, string> = {}): Map<string, string> {
   const headers = new Map<string, string>([
-    ['Event', 'LAN Chess'], ['Site', 'LAN'], ['Date', pgnDate(new Date())], ['Round', '-'],
+    ['Event', 'Knightly'], ['Site', 'LAN'], ['Date', pgnDate(new Date())], ['Round', '-'],
     ['White', '?'], ['Black', '?'], ['Result', '*'],
   ]);
   for (const [k, v] of Object.entries(extra)) headers.set(k, v);

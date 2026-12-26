@@ -14,7 +14,7 @@ public class ReachableService extends Service {
   static Notification notification(Context context, String channel, int importance, String title, String body) {
     context.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(channel, channel, importance));
     PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-    return new Notification.Builder(context, channel).setSmallIcon(R.drawable.icon).setContentTitle(title).setContentText(body)
+    return new Notification.Builder(context, channel).setSmallIcon(R.drawable.notify).setContentTitle(title).setContentText(body)
         .setContentIntent(open).setAutoCancel(true).build();
   }
 
@@ -22,7 +22,7 @@ public class ReachableService extends Service {
   public int onStartCommand(Intent intent, int flags, int id) {
     try {
       startForeground(1, notification(this, "Waiting for challenges", NotificationManager.IMPORTANCE_LOW,
-          "LAN Chess", "Waiting, so friends can reach your game or challenge you."));
+          "Knightly", "Waiting, so friends can reach your game or challenge you."));
     } catch (Exception e) {
       stopSelf();
     }
