@@ -1,3 +1,4 @@
+import { outgoing } from '../lib/friends';
 import { ShareButton } from '../components/ShareButton';
 import { useKeepAwake } from '../lib/device';
 import { Icon } from '../components/Icon';
@@ -61,18 +62,20 @@ export function Room({ code, watch, online }: { code: string; watch: boolean; on
     return (
       <div className="page">
         <p>Connecting to room {code}…</p>
-        {online && <p className="muted">Whoever created the room needs to have it open, and both sides need internet. <a href="#/">Back to the lobby</a></p>}
+        {online && <p className="muted">Whoever created the room needs to have the app open, both sides need internet and the latest version, and on a PC the room must be made with “Over the internet”. <a href="#/">Back to the lobby</a></p>}
       </div>
     );
   }
-  return <RoomView room={room} state={state} online={online} />;
+  return <RoomView code={code} room={room} state={state} online={online} />;
 }
 
-function RoomView({ room, state, online }: { room: RoomConnection; state: RoomState; online: boolean }) {
+function RoomView({ code, room, state, online }: { code: string; room: RoomConnection; state: RoomState; online: boolean }) {
   const s = useSettings();
   const { role, presence, send } = room;
   const me: Color | null = role === 'spectator' ? null : role;
   const [flipped, setFlipped] = useState(false);
+  const sent = outgoing.use();
+  const calling = sent?.room === code && sent.state === 'calling' ? sent : null;
   const [sheet, setSheet] = useState<Sheet>(null);
   const said = state.chat.filter(l => l.role !== 'system').length;
   const [readChat, setReadChat] = useState(said);
@@ -188,8 +191,21 @@ function RoomView({ room, state, online }: { room: RoomConnection; state: RoomSt
         {bar(orientation)}
       </div>
 
-      <PhoneControls sans={state.moves.map(m => m.san)} initialFen={state.initialFen} ply={ply} onSelect={select} sheet={sheet} onSheet={setSheet} note={!room.online ? 'Connection lost. Reconnecting…' : room.notice || (state.adjourned ? 'Game paused until both players are back.' : '')} unread={unread} />
+      <PhoneControls sans={state.moves.map(m => m.san)} initialFen={state.initialFen} ply={ply} onSelect={select} sheet={sheet} onSheet={setSheet} note={!room.online ? 'Connection lost. Reconnecting…' : room.notice || (state.adjourned ? 'Game paused until both players are back.' : '')} unread={unread}>
+        {calling && (
+          <>
+            <b>Waiting for <span translate="no">{calling.name}</span></b>
+            <button onClick={calling.cancel}>Cancel challenge</button>
+          </>
+        )}
+      </PhoneControls>
       <aside className={`side${sheet ? ' open' : ''}`} data-sheet={sheet}>
+        {calling && (
+          <section className="card challenge-wait">
+            <p>Waiting for <b translate="no">{calling.name}</b> to accept your challenge.</p>
+            <button onClick={calling.cancel}>Cancel challenge</button>
+          </section>
+        )}
         <section className="card">
           <div className="row spread">
             <div>

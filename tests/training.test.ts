@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { lanUrl } from '../shared/lan';
 import { awards, dayBefore, myColors, solveDaily, streakNow } from '../shared/training';
 
 describe('training', () => {
@@ -21,11 +20,5 @@ describe('training', () => {
   it('marks awards as they are earned', () => {
     const all = awards({ games: 30, wins: 1, botsBeaten: 0, puzzles: 0, streak: 0, rush: 0, lessons: 0, fixed: 0 });
     expect(all.filter(a => a.done).map(a => a.name)).toEqual(['First game', 'Regular', 'First win']);
-  });
-
-  it('accepts only addresses on a home network', () => {
-    expect(lanUrl('192.168.1.10')).toBe('http://192.168.1.10:3000');
-    expect(lanUrl('http://10.0.0.5:4000/')).toBe('http://10.0.0.5:4000');
-    for (const bad of ['8.8.8.8', 'example.com', '192.168.1.999', '']) expect(lanUrl(bad)).toBeNull();
   });
 });

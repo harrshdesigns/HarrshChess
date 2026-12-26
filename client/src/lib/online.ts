@@ -1,14 +1,14 @@
-// Online games, peer to peer. The browser that created the room runs the same room server the LAN version runs;
-// the other players connect straight to it over WebRTC. The public PeerJS service only introduces the two sides.
-import Peer, { type DataConnection } from 'peerjs';
+// Online games. The device that created the room runs the same room server the LAN version runs;
+// the other players reach it through an encrypted public relay (see relay.ts), on any network.
 import { Manager, type RoomStore } from '../../../server/manager';
 import { Room, type Connection, type RoomData } from '../../../server/room';
 import { cleanName, parseClientMessage, type OpenRoom, type RoomOptions, type ServerMessage } from '../../../shared/protocol';
+import { holdAwake } from './notify';
 import { cardOf } from './profiles';
+import { claim, dial, listen, type Link } from './relay';
 import { readLocal, writeLocal } from './store';
 
 const ROOM_PREFIX = 'lanchess:online-room:';
-const PEER_PREFIX = 'lanchess-p2p-';
 export const onlineTokenKey = (code: string) => `lanchess:online-token:${code}`;
 
 /** The creator's own seat. Only this address may create rooms. */
@@ -16,7 +16,6 @@ const LOCAL = 'local';
 const PING = 'ping';
 const PING_MS = 2000;
 const DEAD_MS = 15_000;
-const BROKER_TIMEOUT_MS = 12_000;
 const MAX_MESSAGES = 60; // per 5 seconds
 const KEEP_FINISHED_MS = 24 * 3600_000;
 
@@ -93,7 +92,8 @@ export function createOnlineRoom(name: string, options: RoomOptions): string {
 }
 
 interface Host {
-  manager: Promise<Manager>;
+  /** null when another tab or window of this browser is already serving the room. */
+  manager: Promise<Manager | null>;
   stop: () => void;
 }
 
@@ -103,36 +103,32 @@ const hosts = new Map<string, Host>();
 function startHost(code: string): Host {
   const existing = hosts.get(code);
   if (existing) return existing;
-  const peer = new Peer(PEER_PREFIX + code);
   const timers: ReturnType<typeof setInterval>[] = [];
-  let manager: Manager | null = null;
+  let waiting: { close: () => void } | null = null;
+  let release = () => {};
+  let stopped = false;
   const stop = () => {
+    if (stopped) return;
+    stopped = true;
     timers.forEach(clearInterval);
     hosts.delete(code);
-    peer.destroy();
+    waiting?.close();
+    release();
+    holdAwake(code, false);
   };
-  const ready = new Promise<Manager>((resolve, reject) => {
-    const fail = (error: unknown) => {
-      stop();
-      reject(error);
-    };
-    const timeout = setTimeout(() => fail(new Error('The matchmaking service did not answer')), BROKER_TIMEOUT_MS);
-    peer.on('open', () => {
-      if (manager) return; // reconnected to the matchmaking service
-      clearTimeout(timeout);
-      const created = new Manager({ ...store, loadRooms: () => [saved(code)].filter(r => r !== null) }, ip => ip === LOCAL);
-      manager = created;
-      timers.push(setInterval(() => created.tick(), 200), setInterval(() => created.heartbeat(), PING_MS));
-      resolve(created);
-    });
-    peer.on('connection', link => manager && serve(manager, link));
-    // Games already connected carry on; only newcomers need the service.
-    peer.on('disconnected', () => setTimeout(() => !peer.destroyed && peer.reconnect(), 3000));
-    peer.on('error', error => {
-      if (manager) return;
-      clearTimeout(timeout);
-      fail(error);
-    });
+  const ready = claim(`room-${code}`).then(lock => {
+    if (!lock || stopped) {
+      lock?.();
+      hosts.delete(code);
+      return null;
+    }
+    release = lock;
+    const manager = new Manager({ ...store, loadRooms: () => [saved(code)].filter(r => r !== null) }, ip => ip === LOCAL);
+    timers.push(setInterval(() => manager.tick(), 200), setInterval(() => manager.heartbeat(), PING_MS));
+    waiting = listen(code, { link: link => serve(manager, link) });
+    // The other player has to be able to reach this device even while it shows another app.
+    holdAwake(code, true);
+    return manager;
   });
   const host: Host = { manager: ready, stop };
   hosts.set(code, host);
@@ -143,10 +139,8 @@ function startHost(code: string): Host {
 globalThis.window?.addEventListener('pagehide', () => hosts.forEach(h => h.stop()));
 
 /** One remote player or spectator, as the room server sees them. */
-function serve(manager: Manager, link: DataConnection) {
-  const conn = connection(`peer:${link.peer}`, m => {
-    if (link.open) void link.send(JSON.stringify(m));
-  });
+function serve(manager: Manager, link: Link) {
+  const conn = connection(`peer:${link.id}`, m => link.send(JSON.stringify(m)));
   let heard = Date.now();
   let recent: number[] = [];
   let ended = false;
@@ -158,15 +152,14 @@ function serve(manager: Manager, link: DataConnection) {
     link.close();
   };
   const watch = setInterval(() => Date.now() - heard > DEAD_MS && end(), 1000);
-  link.on('data', data => {
+  link.onmessage = data => {
     heard = Date.now();
-    if (data === PING || typeof data !== 'string' || data.length > 8192) return;
+    if (data === PING) return;
     recent = [...recent.filter(t => heard - t < 5000), heard];
     if (recent.length > MAX_MESSAGES) return end();
     deliver(manager, conn, data);
-  });
-  link.on('close', end);
-  link.on('error', end);
+  };
+  link.onclose = end;
 }
 
 function deliver(manager: Manager, conn: Connection, data: string) {
@@ -192,37 +185,33 @@ function joinOwn(manager: Manager, pipe: Pipe) {
   pipe.open();
 }
 
-function joinPeer(code: string, pipe: Pipe) {
+function joinRemote(code: string, pipe: Pipe) {
   if (pipe.closed) return;
-  const peer = new Peer();
   let beat: ReturnType<typeof setInterval> | undefined;
+  const call = dial(code, {
+    open: link => {
+      pipe.transmit = data => link.send(data);
+      link.onmessage = data => pipe.receive(data);
+      link.onclose = () => pipe.close();
+      beat = setInterval(() => link.send(PING), PING_MS);
+      pipe.open();
+    },
+    failed: () => pipe.close(),
+  });
   pipe.dispose = () => {
     clearInterval(beat);
-    peer.destroy();
+    call.close();
   };
-  peer.on('error', () => pipe.close());
-  peer.on('open', () => {
-    const link = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
-    pipe.transmit = data => void link.send(data);
-    link.on('open', () => {
-      beat = setInterval(() => void link.send(PING), PING_MS);
-      pipe.open();
-    });
-    link.on('data', data => pipe.receive(String(data)));
-    link.on('close', () => pipe.close());
-    link.on('error', () => pipe.close());
-  });
 }
 
-/** A connection to online room `code`: served by this tab if the room was created here, otherwise by a peer. */
+/** A connection to online room `code`: served by this tab if the room was created here, otherwise over the relay. */
 export function openChannel(code: string): Channel {
   const pipe = new Pipe();
-  if (!saved(code)) joinPeer(code, pipe);
+  if (!saved(code)) joinRemote(code, pipe);
   else {
-    startHost(code).manager.then(
-      manager => joinOwn(manager, pipe),
-      // Another tab or window of this browser is already hosting it, so connect to that one.
-      (error: { type?: string }) => (error.type === 'unavailable-id' ? joinPeer(code, pipe) : pipe.close()),
+    void startHost(code).manager.then(
+      // Without a manager, another tab or window of this browser hosts the room: connect to that one.
+      manager => (manager ? joinOwn(manager, pipe) : joinRemote(code, pipe)),
     );
   }
   return pipe;

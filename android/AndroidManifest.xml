@@ -3,15 +3,23 @@
   <!-- Only for playing a friend over the internet; everything else is inside the app. -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- Challenges: stay connected in the background and say when one arrives. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
   <application android:label="LAN Chess" android:icon="@drawable/icon" android:theme="@style/App"
-      android:enableOnBackInvokedCallback="true" android:usesCleartextTraffic="true">
-    <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+      android:enableOnBackInvokedCallback="true">
+    <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+    <service android:name=".ReachableService" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Waiting for a friend to challenge the player to a game" />
+    </service>
   </application>
 </manifest>

@@ -1,6 +1,7 @@
 package io.github.harrshdesigns.lanchess;
 
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -14,7 +15,6 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceError;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -63,17 +63,10 @@ public class MainActivity extends Activity {
 
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        // Only the game is shown in here, from the app or from a PC at home; anything else goes to the browser.
-        if (HOST.equals(request.getUrl().getHost()) || atHome(request.getUrl())) return false;
+        // Only the game is shown in here; anything else goes to the browser.
+        if (HOST.equals(request.getUrl().getHost())) return false;
         startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
         return true;
-      }
-
-      @Override
-      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-        if (!request.isForMainFrame() || !atHome(request.getUrl())) return;
-        Toast.makeText(MainActivity.this, "Could not reach that PC. Check the address and Wi-Fi.", Toast.LENGTH_LONG).show();
-        view.loadUrl("https://" + HOST + "/");
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
@@ -142,11 +135,28 @@ public class MainActivity extends Activity {
     runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_SHORT).show());
   }
 
-  /** A plain-http address on the home network. */
-  private static boolean atHome(Uri url) {
-    String host = url.getHost();
-    return "http".equals(url.getScheme()) && host != null
-        && host.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01])|169\\.254)(\\.\\d{1,3}){2,3}");
+  @JavascriptInterface
+  public void askToNotify() {
+    if (Build.VERSION.SDK_INT >= 33) runOnUiThread(() -> requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 2));
+  }
+
+  @JavascriptInterface
+  public void notify(String title, String body) {
+    getSystemService(NotificationManager.class).notify(2,
+        ReachableService.notification(this, "Challenges", NotificationManager.IMPORTANCE_HIGH, title, body));
+  }
+
+  @JavascriptInterface
+  public void stayReachable(boolean on) {
+    runOnUiThread(() -> {
+      Intent service = new Intent(this, ReachableService.class);
+      try {
+        if (on) startForegroundService(service);
+        else stopService(service);
+      } catch (Exception e) {
+        // Not allowed just now (the app is in the background): challenges still work while it is open.
+      }
+    });
   }
 
   /** "Say moves aloud": the web view has no speech of its own. */
@@ -166,6 +176,7 @@ public class MainActivity extends Activity {
   @Override
   protected void onDestroy() {
     if (voice != null) voice.shutdown();
+    stopService(new Intent(this, ReachableService.class));
     super.onDestroy();
   }
 
@@ -221,11 +232,7 @@ public class MainActivity extends Activity {
 
   private void back() {
     web.evaluateJavascript(BACK, handled -> {
-      if ("true".equals(handled)) return;
-      // Back from the PC's first screen returns to the app's own.
-      String url = web.getUrl();
-      if (url != null && atHome(Uri.parse(url))) web.loadUrl("https://" + HOST + "/");
-      else finish();
+      if (!"true".equals(handled)) finish();
     });
   }
 }

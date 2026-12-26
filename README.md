@@ -15,7 +15,7 @@ npm run apk       # release/LanChess.apk (needs a JDK and the Android SDK)
 
 **Windows:** run `LanChess-Setup.exe`. It installs for your user (no administrator needed) with Start menu and desktop shortcuts; remove it from Windows Settings → Apps, which keeps your saved games. LAN Chess starts the server, opens the game in its own window and stays in the tray; right-click the tray icon to quit. The launcher is not code-signed, so if the installer came from the internet, Windows may say "Unknown publisher": choose **More info → Run anyway**.
 
-**Android (10 or newer):** copy `LanChess.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games and the new-version check use the internet. To join a PC on your Wi-Fi, open **Play → Join game** and type the PC's address.
+**Android (10 or newer):** copy `LanChess.apk` to the phone, open it and allow installing from that app when asked. It works offline; only online friend games and the new-version check use the internet. The app plays over the internet only; a PC joins it by choosing **Over the internet**.
 
 The APK is signed with the key in `release-key/`, which is created on the first build and is not in git. Back it up: an update signed with a different key cannot be installed over the old app.
 
@@ -23,8 +23,8 @@ The APK is signed with the key in `release-key/`, which is created on the first 
 
 The website build (Vercel) adds online play with a room code, peer to peer:
 
-- The device that creates the room runs the game, so keep the app open there. The others connect straight to it.
-- The public PeerJS service introduces the two devices; STUN/TURN servers help them connect. Some strict mobile or office networks may still block it.
+- The device that creates the room runs the game, so keep the app open there. The others reach it through a relay.
+- Messages pass through the public EMQX relay (`broker.emqx.io`), so it works on any network, including mobile data. They are encrypted with a key made from the room code. Set `VITE_RELAY` when building to use another MQTT relay.
 - History, players and stats stay in each browser.
 - **Install**: Android/desktop Chrome or Edge: *Install app* in the address bar or menu. iPhone/iPad: Safari → Share → *Add to Home Screen*. After the first visit everything except online play works offline.
 
@@ -122,7 +122,7 @@ switched off works too, as long as the phone lets its clients talk to each other
 - **Friends**: under Profile, swap friend codes and challenge each other from inside the app (needs the internet, and both apps open)
 - **Training**: daily puzzle with a streak, 3 and 5 minute puzzle rush, tactic lessons, endgame drills against Stockfish, the mistakes from your own reviewed games, and achievements
 - **Accessibility and language**: larger text, high contrast, moves said aloud, and Hindi menus and buttons
-- **In the apps**: a notice when a newer [release](https://github.com/harrshdesigns/HarrshChess/releases) is published (tag it `v` plus the version, and attach the installer and APK); the Android app can open a PC's game on the same Wi-Fi
+- **In the apps**: a notice when a newer [release](https://github.com/harrshdesigns/HarrshChess/releases) is published (tag it `v` plus the version, and attach the installer and APK)
 - **Backup**: Settings → Backup saves profiles, games, puzzles and settings to one file that another device can restore (the host PC's own `data/` folder is separate)
 - On phones: vibration, the screen stays on during a game, drag the move strip to step through moves, and share a game as a picture with its moves
 - PGN and FEN import/export, board image, game history, player profiles with Elo and head-to-head

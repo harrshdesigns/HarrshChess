@@ -828,3 +828,4 @@ body.mini .confirm-bar { position: fixed; left: 8px; right: 8px; bottom: 8px; z-
 .friend-list span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .friend-list small { color: var(--muted); }
 .challenge-status { left: 12px; right: 12px; width: fit-content; margin: 0 auto; z-index: 650; }
+.challenge-wait { display: flex; flex-direction: column; gap: 8px; }

@@ -24,10 +24,10 @@ const aapt2 = join(tools, 'aapt2.exe');
 run(aapt2, ['compile', '--dir', 'android/res', '-o', join(work, 'res.zip')]);
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
 const [major, minor, patch] = version.split('.').map(Number);
-run(aapt2, ['link', '-o', join(work, 'unsigned.apk'), '-I', androidJar, '--manifest', 'android/AndroidManifest.xml',
+run(aapt2, ['link', '-o', join(work, 'unsigned.apk'), '-I', androidJar, '--manifest', 'android/AndroidManifest.xml', '--java', join(work, 'gen'),
   '--min-sdk-version', '29', '--target-sdk-version', '36', '--version-code', String(major * 10000 + minor * 100 + patch), '--version-name', version, join(work, 'res.zip')]);
 
-run(jdk('javac'), ['--release', '17', '-classpath', androidJar, '-d', join(work, 'classes'), 'android/java/MainActivity.java']);
+run(jdk('javac'), ['--release', '17', '-classpath', androidJar, '-d', join(work, 'classes'), 'android/java/MainActivity.java', 'android/java/ReachableService.java', join(work, 'gen/io/github/harrshdesigns/lanchess/R.java')]);
 const classes = readdirSync(join(work, 'classes'), { recursive: true }).filter(f => f.endsWith('.class')).map(f => join(work, 'classes', f));
 java(['d8.jar', 'com.android.tools.r8.D8'], ['--release', '--min-api', '29', '--lib', androidJar, '--output', work, ...classes]);
 // Added with jar, not aapt2 -A: on Windows that stores paths with backslashes, which the app cannot open.

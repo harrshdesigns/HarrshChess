@@ -20,7 +20,7 @@ const STATUS = {
   offline: 'No internet connection. Trying again…',
 };
 
-export function Friends() {
+export function Friends({ title = 'Friends' }: { title?: string }) {
   const mine = friends.use();
   const state = reachable.use();
   const [name, setName] = useState('');
@@ -31,10 +31,10 @@ export function Friends() {
   if (!mine.on) {
     return (
       <>
-        <h2>Friends</h2>
+        <h2>{title}</h2>
         <p className="muted">
           Add friends by their code and challenge them from here. It needs the internet, and both of you need the app open.
-          While it is on, the app stays in touch with the public PeerJS service so friends can find you.
+          While it is on, the app stays connected to a public relay (EMQX) so friends can reach you.
         </p>
         <button className="primary" onClick={() => setReachable(true)}>Turn on challenges</button>
       </>
@@ -43,13 +43,14 @@ export function Friends() {
 
   return (
     <div className="friends">
-      <h2>Friends</h2>
+      <h2>{title}</h2>
       <div className="friend-code">
         <span className="muted">Your friend code</span>
         <b data-testid="friend-code" translate="no">{showCode(mine.code)}</b>
         <CopyButton text={() => `Add me on LAN Chess. My friend code is ${showCode(mine.code)}`}>Copy invite</CopyButton>
       </div>
       <p className="muted" data-testid="friend-status">{STATUS[state]}</p>
+      {!mine.list.length && <p className="muted">Add a friend below, then challenge them from here.</p>}
 
       {mine.list.length > 0 && (
         <label>

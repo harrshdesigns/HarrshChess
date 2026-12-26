@@ -3,7 +3,7 @@ import { incoming, listen, outgoing } from '../lib/friends';
 import { playSound } from '../lib/sounds';
 
 const SAID = {
-  calling: 'Waiting for an answer…',
+  calling: 'Waiting for them to answer. Ask them to open the app.',
   accepted: 'accepted your challenge.',
   declined: 'declined your challenge.',
   busy: 'is answering another challenge.',
@@ -39,7 +39,8 @@ export function ChallengeNotice() {
           </div>
         </div>
       )}
-      {sent && (
+      {/* The game screen of the challenge has its own cancel button. */}
+      {sent && !(sent.state === 'calling' && location.hash.includes(sent.room)) && (
         <p className="update-notice challenge-status" role="status">
           <span><b translate="no">{sent.name}</b> {sent.state === 'calling' ? `· ${SAID.calling}` : SAID[sent.state]}</span>
           <button onClick={sent.cancel}>{sent.state === 'calling' ? 'Cancel' : 'OK'}</button>

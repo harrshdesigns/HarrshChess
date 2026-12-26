@@ -19,7 +19,7 @@ const HINDI: Record<string, string> = {
   Sounds: 'ध्वनि', 'Vibration on phones': 'फ़ोन पर कंपन', 'Keep the screen on during a game': 'खेल के दौरान स्क्रीन चालू रखें',
   'Larger text': 'बड़े अक्षर', 'High contrast': 'गहरा कंट्रास्ट', 'Say moves aloud': 'चालें बोलकर सुनाएँ',
   'Board coordinates': 'बोर्ड के निर्देशांक', 'Show legal moves as dots': 'संभव चालें बिंदुओं से दिखाएँ', 'Liquid glass': 'लिक्विड ग्लास',
-  Friends: 'दोस्त', Challenge: 'चुनौती दें', Accept: 'स्वीकार करें', Decline: 'मना करें', 'Add friend': 'दोस्त जोड़ें',
+  'Challenge a friend': 'दोस्त को चुनौती दें', 'Cancel challenge': 'चुनौती रद्द करें', Friends: 'दोस्त', Challenge: 'चुनौती दें', Accept: 'स्वीकार करें', Decline: 'मना करें', 'Add friend': 'दोस्त जोड़ें',
   'Turn on challenges': 'चुनौतियाँ चालू करें', 'Turn off challenges': 'चुनौतियाँ बंद करें', 'Your friend code': 'आपका फ़्रेंड कोड',
   Me: 'मैं', Ladder: 'सीढ़ी', Games: 'खेल', Players: 'खिलाड़ी', Awards: 'पुरस्कार', 'Bot ladder': 'बॉट सीढ़ी', 'Bot rating': 'बॉट रेटिंग',
   'Recent games': 'हाल के खेल', 'Create profile': 'प्रोफ़ाइल बनाएँ', Overview: 'सारांश', Colour: 'रंग', Variant: 'प्रकार', Opening: 'ओपनिंग',

@@ -1,5 +1,4 @@
-import { LanJoin } from '../components/LanJoin';
-import { app } from '../lib/device';
+import { Friends } from '../components/Friends';
 import { useTabs } from '../components/Tabs';
 import { Icon } from '../components/Icon';
 import QRCode from 'qrcode';
@@ -125,7 +124,7 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
           <h1>Play Chess</h1>
           <p>{STANDALONE ? 'Play a friend online, device to device. The rest works offline.' : 'Two PCs, one room code. Play over your network or the internet.'}</p>
           <button className="play-choice" onClick={() => { tabs.setTab('join'); document.getElementById('friend')?.scrollIntoView({ behavior: 'smooth' }); }}>
-            <Icon name="users" size={30} /><span><b>Play a Friend</b><small>With a room code</small></span>
+            <Icon name="users" size={30} /><span><b>Play a Friend</b><small>Challenge them, or use a room code</small></span>
           </button>
           <a className="play-choice" href="#/computer"><Icon name="cpu" size={30} /><span><b>Play Bots</b><small>16 opponents, 250 to 3200</small></span></a>
           <a className="play-choice" href="#/puzzles"><Icon name="puzzle" size={30} /><span><b>Solve Puzzles</b><small>Offline, by rating and theme</small></span></a>
@@ -139,8 +138,11 @@ export function Home({ startFen }: { startFen?: PositionChoice }) {
           <button aria-pressed={online} className={online ? 'active' : ''} onClick={() => choose(true)}>Over the internet</button>
         </div>
       )}
-      {app() && <div className={`pane${tabs.off('join')}`}><LanJoin /></div>}
       <section className={`card${tabs.off('join')}`} id="friend">
+        <Friends title="Challenge a friend" />
+      </section>
+
+      <section className={`card${tabs.off('join')}`}>
         <h2>Join a game</h2>
         <NameInput value={s.name} onChange={v => setSetting('name', v)} />
         <label>

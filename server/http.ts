@@ -17,7 +17,7 @@ const MIME: Record<string, string> = {
 // service, contacted only when someone chooses to play online.
 const CSP =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://api.github.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+  "img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 https://api.github.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
 
 const MAX_BODY = 4 * 1024 * 1024;
 
